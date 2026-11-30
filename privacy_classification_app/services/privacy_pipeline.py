@@ -10,7 +10,7 @@ THIRD_PARTY = "Third Party Sharing/Collection"
 
 # Bump when the shape of the cached result or the stored rows changes,
 # so older PolicyCache entries are re-analyzed instead of reused.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 5
 
 
 def analyze_paragraphs(paragraphs):
@@ -21,7 +21,7 @@ def analyze_paragraphs(paragraphs):
     records = []
     seen = set()
 
-    for para in paragraphs:
+    for paragraph_index, para in enumerate(paragraphs):
         labels = predict_paragraph_category(para)
         if not any(lbl in (FIRST_PARTY, THIRD_PARTY) for lbl in labels):
             continue
@@ -54,6 +54,7 @@ def analyze_paragraphs(paragraphs):
                     continue
                 seen.add(key)
                 records.append({
+                    "paragraph_index": paragraph_index,
                     "category": category,
                     "sentence": sentence,
                     "pit_span": pit_span,
@@ -69,26 +70,39 @@ def analyze_paragraphs(paragraphs):
     return records
 
 
-def build_result(url, records):
+def build_result(url, records, paragraphs):
     """
     把记录整理成前端使用的 JSON：只保留 "Does" 的陈述，按个人信息类型分组。
+    同时返回政策全文段落（paragraphs），每条明细用 paragraph_index 指向所在段落，
+    前端可以展示全文并跳到对应句子。
     """
     def group(category):
         grouped = {}
         for r in records:
             if r["category"] == category and r["does_value"] == "Does":
                 grouped.setdefault(r["pit_value"], []).append(r)
+        def detail(r):
+            d = {
+                "span": r["pit_span"],
+                "sentence": r["sentence"],
+                "paragraph_index": r["paragraph_index"],
+                "does_or_not": {"value": r["does_value"], "span": r["does_span"]},
+                "purpose": {"value": r["purpose_value"], "span": r["purpose_span"]},
+            }
+            if category == THIRD_PARTY:
+                # 信息共享给谁（没识别出来时 value 为 None）
+                d["third_party"] = {
+                    "value": r["third_party_entity_value"],
+                    "span": r["third_party_entity_span"],
+                }
+            return d
+
         return [
             {
                 "attribute": attr,
                 "details": [
-                    {
-                        "span": r["pit_span"],
-                        "sentence": r["sentence"],
-                        "does_or_not": {"value": r["does_value"], "span": r["does_span"]},
-                        "purpose": {"value": r["purpose_value"], "span": r["purpose_span"]},
-                    }
-                    for r in sorted(items, key=lambda r: (r["pit_span"], r["sentence"]))
+                    detail(r)
+                    for r in sorted(items, key=lambda r: (r["paragraph_index"], r["sentence"], r["pit_span"]))
                 ],
             }
             for attr, items in grouped.items()
@@ -99,6 +113,7 @@ def build_result(url, records):
         "schema": SCHEMA_VERSION,
         "first_party_collected": group(FIRST_PARTY),
         "third_party_shared": group(THIRD_PARTY),
+        "paragraphs": list(paragraphs),
     }
 
 
@@ -107,4 +122,4 @@ def run_privacy_pipeline(url, html=None):
     执行完整的隐私策略分析，返回带详细信息的 JSON。
     """
     paragraphs = extract_paragraphs_from_url(url, html=html)
-    return build_result(url, analyze_paragraphs(paragraphs))
+    return build_result(url, analyze_paragraphs(paragraphs), paragraphs)

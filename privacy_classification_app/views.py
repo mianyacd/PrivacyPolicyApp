@@ -171,7 +171,9 @@ def extract_paragraphs_from_url(url, html=None):
     if html is None:
         html = fetch_policy_html(url)
     soup = BeautifulSoup(html, 'html.parser')
-    paragraphs = [p.get_text(strip=True) for p in soup.find_all('p')]
+    # 只压缩空白，不逐节点 strip：否则链接、加粗等行内元素两侧的空格会丢失，
+    # 出现 "ourPrivacy Policydescribes" 这样的粘连词。
+    paragraphs = [" ".join(p.get_text().split()) for p in soup.find_all('p')]
     return [p for p in paragraphs if len(p) > 30]
 
 def classify_and_show(request):

@@ -30,11 +30,8 @@ function highlightSentenceWithSpan(sentence, spanText) {
 
   const escapeRegex = str => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  // ✅ Fix API extraction bug: insert missing spaces before capital letters
-  let fixedSentence = sentence.replace(/([a-z])([A-Z])/g, "$1 $2");
-
   // Normalize spaces
-  let cleanSentence = fixedSentence.replace(/\s+/g, " ").trim().toLowerCase();
+  let cleanSentence = sentence.replace(/\s+/g, " ").trim().toLowerCase();
   let pageText = document.body.innerText.replace(/\s+/g, " ").trim().toLowerCase();
 
   // Step 1: Check if the fixed sentence exists in page
