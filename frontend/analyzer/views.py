@@ -1,4 +1,6 @@
 from django.shortcuts import render, redirect
+from django.http import JsonResponse
+import json
 import requests
 from urllib.parse import unquote
 import base64
@@ -11,6 +13,31 @@ BACKEND_URL = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 
 def home(request):
     return render(request, 'home.html')
+
+
+def _forward_json(request, backend_path):
+    """Pass a JSON POST from the page on to the backend and return its JSON answer."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST only"}, status=405)
+    try:
+        payload = json.loads(request.body or b"{}")
+    except ValueError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    try:
+        response = requests.post(BACKEND_URL + backend_path, json=payload, timeout=600)
+        return JsonResponse(response.json(), status=response.status_code, safe=False)
+    except (requests.exceptions.RequestException, ValueError) as e:
+        return JsonResponse({"error": f"Could not reach the analysis service: {e}"}, status=502)
+
+
+def quiz_questions(request):
+    """The predictions the model is least sure about, for the "help us improve" quiz."""
+    return _forward_json(request, "/api/annotation-questions/")
+
+
+def quiz_answer(request):
+    """Save one anonymous yes / no / not sure answer."""
+    return _forward_json(request, "/api/annotation-answers/")
 
 def result(request):
     """

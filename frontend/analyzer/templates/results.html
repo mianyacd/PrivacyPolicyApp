@@ -165,6 +165,66 @@
       .flip-inner, .face.front { transition: none; }
     }
 
+    /* Quiz: people confirm the predictions the model is least sure about */
+    .quiz { max-width: 1360px; margin: 26px auto 0; padding: 0 20px; }
+    .quiz-box {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 22px 26px;
+      border-radius: 14px;
+      background: linear-gradient(120deg, #eef2ff, #ecfeff);
+      border: 1px solid #dbe3ff;
+    }
+    .quiz-text { flex: 1 1 0; min-width: 0; }
+    .quiz-text h3 { font-size: 19px; margin: 0 0 6px; }
+    .quiz-text p { font-size: 14px; line-height: 1.5; margin: 0 0 6px; color: var(--text-primary); }
+    .quiz-text .fine { font-size: 12px; color: var(--text-secondary); }
+    .quiz-start, .quiz-next {
+      padding: 10px 20px;
+      border: 0;
+      border-radius: 9px;
+      background: #0f1b45;
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quiz-start:hover, .quiz-next:hover { background: #1e2f73; }
+    .quiz-play { flex: 0 0 min(560px, 100%); }
+    .quiz-progress { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); }
+    .quiz-progress i { width: 26px; height: 6px; border-radius: 3px; background: #cbd5e1; display: inline-block; }
+    .quiz-progress i.done { background: #0f1b45; }
+    .flip.quiz-flip { height: 268px; }
+    .quiz-flip .face.front, .quiz-flip .face.back { cursor: default; }
+    .quiz-flip .face.front:hover { transform: none !important; }
+    .quiz-sentence { flex: 1 1 auto; overflow-y: auto; font-size: 14.5px; line-height: 1.6; margin: 0 0 10px; }
+    .quiz-sentence mark { background: #fbbf24; color: inherit; font-weight: 700; border-radius: 3px; padding: 0 2px; }
+    .quiz-question { flex: none; font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+    .quiz-buttons { flex: none; display: flex; gap: 8px; }
+    .quiz-buttons button {
+      flex: 1;
+      padding: 10px 0;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quiz-buttons button:hover:not(:disabled) { border-color: #0f1b45; background: #f8fafc; }
+    .quiz-buttons button:disabled { opacity: 0.5; cursor: default; }
+    .quiz-thanks { font-size: 20px; font-weight: 700; margin: 6px 0 8px; }
+    .quiz-agree { font-size: 14px; line-height: 1.5; color: #e5e7eb; margin: 0 0 14px; }
+    .quiz-bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.2); overflow: hidden; margin-bottom: 6px; }
+    .quiz-bar span { display: block; height: 100%; background: #fff; border-radius: 5px; }
+    .quiz-bar-key { display: flex; justify-content: space-between; font-size: 12px; color: #e5e7eb; }
+    .quiz-flip .face.back .quiz-next { margin-top: auto; align-self: flex-start; background: #fff; color: #0f1b45; }
+    @media (max-width: 900px) { .quiz-box { flex-direction: column; align-items: stretch; } .quiz-play { flex-basis: auto; } }
+
     /* Information flow diagram */
     .flow-card {
       max-width: 1360px;
@@ -384,6 +444,43 @@
     </div>
 
     <p class="glance-foot">Automated summary of what the policy says &mdash; it may contain mistakes. Every card links to the source text below.</p>
+  </div>
+
+  <div class="quiz" id="quizSection" hidden>
+    {% csrf_token %}
+    <div class="quiz-box">
+      <div class="quiz-text">
+        <h3 id="quizTitle">Help make this tool better</h3>
+        <p id="quizLead"></p>
+        <p class="fine">Answers are anonymous. We save the sentence and your answer, and nothing about you.</p>
+        <button type="button" class="quiz-start" id="quizStart">Start</button>
+      </div>
+      <div class="quiz-play" id="quizPlay" hidden>
+        <div class="quiz-progress" id="quizProgress"></div>
+        <div class="flip quiz-flip" id="quizFlip">
+          <div class="flip-inner">
+            <div class="face front">
+              <p class="quiz-sentence" id="quizSentence"></p>
+              <p class="quiz-question" id="quizQuestion"></p>
+              <div class="quiz-buttons">
+                <button type="button" data-answer="yes">Yes</button>
+                <button type="button" data-answer="no">No</button>
+                <button type="button" data-answer="unsure">Not sure</button>
+              </div>
+            </div>
+            <div class="face back" id="quizBack">
+              <p class="quiz-thanks" id="quizThanks"></p>
+              <p class="quiz-agree" id="quizAgree"></p>
+              <div id="quizBarWrap">
+                <div class="quiz-bar"><span id="quizBar"></span></div>
+                <div class="quiz-bar-key"><span id="quizYes"></span><span id="quizNo"></span></div>
+              </div>
+              <button type="button" class="quiz-next" id="quizNext">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="flow-card" id="flowCard">
@@ -631,24 +728,26 @@
     renderList("first", "firstList");
     renderList("third", "thirdList");
 
+    // ---------------- Types of information ----------------
+    // key, plain-language name, sensitive?, icon. Listed most sensitive first.
+    const TYPES = [
+      ["Health", "Health information", true, "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"],
+      ["Financial", "Financial information", true, "M3 6h18v12H3z M3 10h18 M7 15h3"],
+      ["Location", "Location", true, "M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+      ["Personal identifier", "ID numbers", true, "M4 5h16v14H4z M9 11.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M6.5 16c.6-2 4.4-2 5 0 M14.5 9.5h3 M14.5 13h3"],
+      ["Demographic", "Demographics", false, "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c0-3.5 3-5 6-5s6 1.5 6 5 M16 5.2a3 3 0 0 1 0 5.6 M17.5 15.3c2.2.5 3.5 2 3.5 4.7"],
+      ["Contact", "Contact details", false, "M3 6h18v12H3z M3 7l9 7 9-7"],
+      ["User Profile", "Profile information", false, "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6"],
+      ["IP address and device IDs", "IP address and device IDs", false, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c3.2 3 3.2 15 0 18 M12 3c-3.2 3-3.2 15 0 18"],
+      ["Computer information", "Device information", false, "M3 5h18v11H3z M8 20h8 M12 16v4"],
+      ["Cookies and tracking elements", "Cookies and trackers", false, "M12 3a9 9 0 1 0 9 9 3.5 3.5 0 0 1-4.5-4.5A3.5 3.5 0 0 1 12 3z M8.5 11h.01 M10 16h.01 M15 15h.01"],
+      ["User online activities", "Online activity", false, "M3 12h4l3-8 4 16 3-8h4"],
+      ["Survey data", "Survey answers", false, "M9 4h6v3H9z M8 5H5v16h14V5h-3 M9 12h6 M9 16h4"],
+      ["Generic personal information", "Personal information", false, "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"]
+    ];
+
     // ---------------- At a glance: flip cards ----------------
     function renderGlance() {
-      // key, plain-language name, sensitive?, icon. Listed most sensitive first.
-      const TYPES = [
-        ["Health", "Health information", true, "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"],
-        ["Financial", "Financial information", true, "M3 6h18v12H3z M3 10h18 M7 15h3"],
-        ["Location", "Location", true, "M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
-        ["Personal identifier", "ID numbers", true, "M4 5h16v14H4z M9 11.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M6.5 16c.6-2 4.4-2 5 0 M14.5 9.5h3 M14.5 13h3"],
-        ["Demographic", "Demographics", false, "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c0-3.5 3-5 6-5s6 1.5 6 5 M16 5.2a3 3 0 0 1 0 5.6 M17.5 15.3c2.2.5 3.5 2 3.5 4.7"],
-        ["Contact", "Contact details", false, "M3 6h18v12H3z M3 7l9 7 9-7"],
-        ["User Profile", "Profile information", false, "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6"],
-        ["IP address and device IDs", "IP address and device IDs", false, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c3.2 3 3.2 15 0 18 M12 3c-3.2 3-3.2 15 0 18"],
-        ["Computer information", "Device information", false, "M3 5h18v11H3z M8 20h8 M12 16v4"],
-        ["Cookies and tracking elements", "Cookies and trackers", false, "M12 3a9 9 0 1 0 9 9 3.5 3.5 0 0 1-4.5-4.5A3.5 3.5 0 0 1 12 3z M8.5 11h.01 M10 16h.01 M15 15h.01"],
-        ["User online activities", "Online activity", false, "M3 12h4l3-8 4 16 3-8h4"],
-        ["Survey data", "Survey answers", false, "M9 4h6v3H9z M8 5H5v16h14V5h-3 M9 12h6 M9 16h4"],
-        ["Generic personal information", "Personal information", false, "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"]
-      ];
       const PURPOSES = [
         ["Advertising", "advertising"], ["Marketing", "marketing"],
         ["Analytics/Research", "analytics and research"], ["Personalization/Customization", "personalization"],
@@ -817,6 +916,113 @@
       });
     }
     renderGlance();
+
+    // ---------------- Quiz: confirm what the model is least sure about ----------------
+    async function initQuiz() {
+      const section = document.getElementById("quizSection");
+      const csrf = section.querySelector("[name=csrfmiddlewaretoken]").value;
+      const post = async (path, body) => {
+        const res = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      };
+      const typeName = key => (TYPES.find(t => t[0] === key) || [key, key])[1];
+
+      let questions;
+      try {
+        questions = (await post("{% url 'quiz_questions' %}", { url: data.url, limit: 5 })).questions || [];
+      } catch (e) { return; }               // the quiz is optional: stay hidden if it cannot load
+      if (questions.length === 0) return;
+
+      const n = questions.length;
+      document.getElementById("quizLead").textContent =
+        `Our model was not sure about ${n === 1 ? "one thing" : n + " things"} in this policy. ` +
+        `Answer ${n === 1 ? "one quick yes-or-no question" : n + " quick yes-or-no questions"} and it learns from you.`;
+      section.hidden = false;
+
+      const play = document.getElementById("quizPlay");
+      const flip = document.getElementById("quizFlip");
+      const back = document.getElementById("quizBack");
+      const buttons = [...flip.querySelectorAll(".quiz-buttons button")];
+      const progress = document.getElementById("quizProgress");
+      let index = 0;
+
+      const show = () => {
+        const q = questions[index];
+        progress.innerHTML = "";
+        questions.forEach((_, i) => { const dot = document.createElement("i"); if (i < index) dot.className = "done"; progress.append(dot); });
+        progress.append(` Question ${index + 1} of ${n}`);
+
+        // sentence with the phrase in question marked
+        const sentenceEl = document.getElementById("quizSentence");
+        sentenceEl.textContent = "";
+        const at = q.sentence.toLowerCase().indexOf(q.span.toLowerCase());
+        if (at === -1) sentenceEl.textContent = q.sentence;
+        else {
+          const mark = document.createElement("mark");
+          mark.textContent = q.sentence.slice(at, at + q.span.length);
+          sentenceEl.append(q.sentence.slice(0, at), mark, q.sentence.slice(at + q.span.length));
+        }
+        const questionEl = document.getElementById("quizQuestion");
+        questionEl.textContent = "";
+        const strong = document.createElement("strong");
+        strong.textContent = typeName(q.proposed_value).toLowerCase();
+        questionEl.append("Is the highlighted part about your ", strong, "?");
+
+        buttons.forEach(b => { b.disabled = false; });
+        back.inert = true;
+        flip.classList.remove("flipped");
+      };
+
+      const answer = async choice => {
+        const q = questions[index];
+        buttons.forEach(b => { b.disabled = true; });
+        let votes = null;
+        try {
+          votes = (await post("{% url 'quiz_answer' %}", {
+            url: data.url, sentence: q.sentence, span: q.span, proposed_value: q.proposed_value, answer: choice
+          })).votes;
+        } catch (e) { /* show the thank-you anyway */ }
+
+        document.getElementById("quizThanks").textContent = choice === "unsure" ? "No problem." : "Thanks!";
+        const agree = document.getElementById("quizAgree");
+        const barWrap = document.getElementById("quizBarWrap");
+        const decided = votes ? votes.yes + votes.no : 0;
+        if (!votes) { agree.textContent = "We could not save this answer."; barWrap.hidden = true; }
+        else if (decided === 0) { agree.textContent = "Nobody has answered this one yet."; barWrap.hidden = true; }
+        else if (decided === 1 && choice !== "unsure") { agree.textContent = "You are the first person to answer this one."; barWrap.hidden = true; }
+        else {
+          const yesPct = Math.round(100 * votes.yes / decided);
+          agree.textContent = `Here is how ${decided} people answered.`;
+          document.getElementById("quizBar").style.width = yesPct + "%";
+          document.getElementById("quizYes").textContent = `Yes ${yesPct}%`;
+          document.getElementById("quizNo").textContent = `No ${100 - yesPct}%`;
+          barWrap.hidden = false;
+        }
+        document.getElementById("quizNext").textContent = index === n - 1 ? "Finish" : "Next";
+        back.inert = false;
+        flip.classList.add("flipped");
+      };
+
+      buttons.forEach(b => b.addEventListener("click", () => answer(b.dataset.answer)));
+      document.getElementById("quizNext").addEventListener("click", () => {
+        index++;
+        if (index < n) { show(); return; }
+        play.hidden = true;
+        document.getElementById("quizTitle").textContent = "All done — thank you!";
+        document.getElementById("quizLead").textContent = "Your answers help the model learn where it gets things wrong.";
+      });
+      document.getElementById("quizStart").addEventListener("click", () => {
+        document.getElementById("quizStart").hidden = true;
+        play.hidden = false;
+        show();
+      });
+    }
+    initQuiz();
 
     // ---------------- Information flow diagram ----------------
     // You -> type of information -> where it goes (this website, or a kind of third party)

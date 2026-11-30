@@ -23,6 +23,7 @@ from .views import test_filter_sentences_page
 from .views_api_cached import ExtractAttributesCachedView, CollectedAndSharedDetailedView
 from privacy_classification_app.views import index
 from .views_api_cached import AnalyzeAndStoreView
+from .views_annotation import AnnotationQuestionsView, AnnotationAnswerView, AnnotationExportView
 from .views_user_question import UserQuestionFromDBView
 from .views_user_question import result_view
 from .views_user_question import question_form_view
@@ -42,6 +43,10 @@ urlpatterns = [
     path("analyze-and-store/", AnalyzeAndStoreView.as_view(), name="analyze_and_store"),
 
     path("user-question-from-db/", UserQuestionFromDBView.as_view(), name="user_question_from_db"),
+
+    path("annotation-questions/", AnnotationQuestionsView.as_view(), name="annotation_questions"),
+    path("annotation-answers/", AnnotationAnswerView.as_view(), name="annotation_answers"),
+    path("annotations/export/", AnnotationExportView.as_view(), name="annotations_export"),
 
     path("question-form/", question_form_view, name="question_form"),
     path("result/", result_view, name="result"),

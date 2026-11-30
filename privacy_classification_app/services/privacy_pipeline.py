@@ -2,7 +2,7 @@ from ..views_api import extract_paragraphs_from_url, predict_paragraph_category
 from ..views_api import span_model, span_tokenizer
 from ..extraction_pipeline import extract_from_paragraphs
 from ..attribute_predictor import (
-    predict_purpose_value, predict_does_not_label, predict_pit_value, predict_tpe_value
+    predict_purpose_value, predict_does_not_label, predict_pit_with_confidence, predict_tpe_value
 )
 from ..utils import is_real_span
 
@@ -11,7 +11,7 @@ THIRD_PARTY = "Third Party Sharing/Collection"
 
 # Bump when the shape of the cached result or the stored rows changes,
 # so older PolicyCache entries are re-analyzed instead of reused.
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def analyze_paragraphs(paragraphs):
@@ -57,12 +57,14 @@ def analyze_paragraphs(paragraphs):
                 if key in seen:
                     continue
                 seen.add(key)
+                pit_value, pit_confidence = predict_pit_with_confidence(pit_span)
                 records.append({
                     "paragraph_index": paragraph_index,
                     "category": category,
                     "sentence": sentence,
                     "pit_span": pit_span,
-                    "pit_value": predict_pit_value(pit_span),
+                    "pit_value": pit_value,
+                    "pit_confidence": round(pit_confidence, 4),
                     "does_value": does_value,
                     "does_span": does_span,
                     "purpose_value": purpose_value,
@@ -88,6 +90,7 @@ def build_result(url, records, paragraphs, paragraph_labels):
         def detail(r):
             d = {
                 "span": r["pit_span"],
+                "confidence": r["pit_confidence"],
                 "sentence": r["sentence"],
                 "paragraph_index": r["paragraph_index"],
                 "does_or_not": {"value": r["does_value"], "span": r["does_span"]},

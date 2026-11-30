@@ -58,6 +58,7 @@ def analyze_and_store_pipeline(url, html=None):
                 purpose_value=r["purpose_value"],
                 purpose_span=r["purpose_span"],
                 third_party_entity=r["third_party_entity_value"],
+                confidence=r["pit_confidence"],
             )
             for r in records
         ])

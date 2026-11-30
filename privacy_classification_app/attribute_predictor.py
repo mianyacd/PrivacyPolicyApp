@@ -102,7 +102,11 @@ def predict_tpe_value(text_span: str) -> str:
 
 
 @lru_cache(maxsize=8192)
-def predict_pit_value(text_span: str) -> str:
+def predict_pit_with_confidence(text_span: str):
+    """
+    返回 (预测的个人信息类型, 置信度)。置信度是该类别的 softmax 概率，
+    用来挑出模型最没把握的样本交给用户确认。
+    """
     encoding = pit_tokenizer(
         text_span,
         truncation=True,
@@ -111,8 +115,13 @@ def predict_pit_value(text_span: str) -> str:
     )
     with torch.no_grad():
         outputs = pit_model(**encoding)
-        predicted_label_id = torch.argmax(outputs.logits, dim=1).item()
-    return id_to_pit_label.get(predicted_label_id, "unknown")
+        probs = torch.softmax(outputs.logits, dim=1)[0]
+        predicted_label_id = torch.argmax(probs).item()
+    return id_to_pit_label.get(predicted_label_id, "unknown"), float(probs[predicted_label_id])
+
+
+def predict_pit_value(text_span: str) -> str:
+    return predict_pit_with_confidence(text_span)[0]
 
 
 @lru_cache(maxsize=8192)

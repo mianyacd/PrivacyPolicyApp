@@ -12,6 +12,8 @@ The results page has three layers, from fastest to most detailed:
 2. **Information flow.** A diagram from *you*, through each type of information, to where it goes: the website itself, or a kind of third party. Line thickness is the number of sentences that describe the flow.
 3. **Full policy text.** The policy with the supporting sentences highlighted. Clicking any card, flow, or category jumps to the sentences behind it.
 
+4. **Help improve the model.** The tool keeps the model's confidence for every prediction. For the predictions it is least sure about, the results page offers a short yes / no quiz ("Is the highlighted part about your contact details?"). Answers are stored anonymously and can be exported to review and retrain the models.
+
 The same analysis is available through a JSON API and a Chrome extension.
 
 ## How it works
@@ -107,6 +109,7 @@ Response (shortened):
       "details": [
         {
           "span": "email address",
+          "confidence": 0.98,
           "sentence": "When you create an account, we collect your email address.",
           "paragraph_index": 4,
           "does_or_not": { "value": "Does", "span": "we collect your email address" },
@@ -135,7 +138,7 @@ Response (shortened):
 }
 ```
 
-`first_party_collected` and `third_party_shared` contain only statements classified as "does". `paragraph_index` points into `paragraphs`, and `paragraph_labels[i]` holds the categories of `paragraphs[i]`.
+`first_party_collected` and `third_party_shared` contain only statements classified as "does". `confidence` is the model's probability for the information type. `paragraph_index` points into `paragraphs`, and `paragraph_labels[i]` holds the categories of `paragraphs[i]`.
 
 Results are cached per URL and re-computed when the "last updated" date on the page changes. If a page cannot be fetched, the endpoint returns HTTP 502 with a message, or the cached result if one exists.
 
@@ -149,6 +152,9 @@ Results are cached per URL and re-computed when the "last updated" date on the p
 | `POST /api/collected-pit/` | Just the lists of collected and shared information types |
 | `POST /api/filter-sentences-by-pit/` | Sentences about one information type (`{"url", "pit_value", "include"}`) |
 | `POST /user-question-from-db/` | Answers to two fixed questions (`question_type`: `conflict_statement` or `third_party_sharing`) |
+| `POST /api/annotation-questions/` | The predictions the model is least sure about for a policy (`{"url", "limit", "max_confidence"}`; default: confidence at most 0.85), least-answered first |
+| `POST /api/annotation-answers/` | Store one answer (`{"url", "sentence", "span", "proposed_value", "answer"}` with `answer` = `yes`, `no` or `unsure`). Nothing about the person answering is stored. |
+| `GET /api/annotations/export/` | All answers, aggregated per prediction (optional `?url=`) |
 
 ## Performance
 
