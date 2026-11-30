@@ -124,6 +124,19 @@ def predict_pit_value(text_span: str) -> str:
     return predict_pit_with_confidence(text_span)[0]
 
 
+PIT_LABELS = sorted(id_to_pit_label.values())
+
+
+@lru_cache(maxsize=8192)
+def predict_pit_ranking(text_span: str):
+    """所有个人信息类型按模型概率从高到低排列：((类型, 概率), ...)。"""
+    encoding = pit_tokenizer(text_span, truncation=True, max_length=256, return_tensors="pt")
+    with torch.no_grad():
+        probs = torch.softmax(pit_model(**encoding).logits, dim=1)[0]
+    order = torch.argsort(probs, descending=True).tolist()
+    return tuple((id_to_pit_label[i], float(probs[i])) for i in order)
+
+
 @lru_cache(maxsize=8192)
 def predict_purpose_value(text_span: str) -> str:
     encoding = purpose_tokenizer(

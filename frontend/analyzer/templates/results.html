@@ -196,7 +196,7 @@
     .quiz-progress { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); }
     .quiz-progress i { width: 26px; height: 6px; border-radius: 3px; background: #cbd5e1; display: inline-block; }
     .quiz-progress i.done { background: #0f1b45; }
-    .flip.quiz-flip { height: 268px; }
+    .flip.quiz-flip { height: 300px; }
     .quiz-flip .face.front, .quiz-flip .face.back { cursor: default; }
     .quiz-flip .face.front:hover { transform: none !important; }
     .quiz-sentence { flex: 1 1 auto; overflow-y: auto; font-size: 14.5px; line-height: 1.6; margin: 0 0 10px; }
@@ -217,6 +217,21 @@
     }
     .quiz-buttons button:hover:not(:disabled) { border-color: #0f1b45; background: #f8fafc; }
     .quiz-buttons button:disabled { opacity: 0.5; cursor: default; }
+    .quiz-options { flex: none; display: flex; flex-wrap: wrap; gap: 7px; }
+    .quiz-options button {
+      padding: 8px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quiz-options button:hover:not(:disabled) { border-color: #0f1b45; background: #f8fafc; }
+    .quiz-options button:disabled { opacity: 0.5; cursor: default; }
+    .quiz-options button.muted { color: var(--text-secondary); border-style: dashed; }
     .quiz-thanks { font-size: 20px; font-weight: 700; margin: 6px 0 8px; }
     .quiz-agree { font-size: 14px; line-height: 1.5; color: #e5e7eb; margin: 0 0 14px; }
     .quiz-bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.2); overflow: hidden; margin-bottom: 6px; }
@@ -462,11 +477,12 @@
             <div class="face front">
               <p class="quiz-sentence" id="quizSentence"></p>
               <p class="quiz-question" id="quizQuestion"></p>
-              <div class="quiz-buttons">
+              <div class="quiz-buttons" id="quizButtons">
                 <button type="button" data-answer="yes">Yes</button>
                 <button type="button" data-answer="no">No</button>
                 <button type="button" data-answer="unsure">Not sure</button>
               </div>
+              <div class="quiz-options" id="quizOptions" hidden></div>
             </div>
             <div class="face back" id="quizBack">
               <p class="quiz-thanks" id="quizThanks"></p>
@@ -947,7 +963,9 @@
       const play = document.getElementById("quizPlay");
       const flip = document.getElementById("quizFlip");
       const back = document.getElementById("quizBack");
-      const buttons = [...flip.querySelectorAll(".quiz-buttons button")];
+      const buttonRow = document.getElementById("quizButtons");
+      const options = document.getElementById("quizOptions");
+      const buttons = [...buttonRow.querySelectorAll("button")];
       const progress = document.getElementById("quizProgress");
       let index = 0;
 
@@ -974,17 +992,41 @@
         questionEl.append("Is the highlighted part about your ", strong, "?");
 
         buttons.forEach(b => { b.disabled = false; });
+        buttonRow.hidden = false;
+        options.hidden = true;
         back.inert = true;
         flip.classList.remove("flipped");
       };
 
-      const answer = async choice => {
+      // After "No": ask what it is about instead. One more tap, with the model's next guesses first.
+      const askInstead = () => {
+        const q = questions[index];
+        document.getElementById("quizQuestion").textContent = "What is it about instead?";
+        options.textContent = "";
+        const option = (text, value, muted) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = text;
+          if (muted) b.className = "muted";
+          b.addEventListener("click", () => answer("no", value));
+          options.append(b);
+        };
+        (q.alternatives || []).forEach(key => option(typeName(key), key, false));
+        option("It isn’t personal information", "Not personal information", false);
+        option("None of these", null, true);
+        buttonRow.hidden = true;
+        options.hidden = false;
+      };
+
+      const answer = async (choice, corrected) => {
         const q = questions[index];
         buttons.forEach(b => { b.disabled = true; });
+        options.querySelectorAll("button").forEach(b => { b.disabled = true; });
         let votes = null;
         try {
           votes = (await post("{% url 'quiz_answer' %}", {
-            url: data.url, sentence: q.sentence, span: q.span, proposed_value: q.proposed_value, answer: choice
+            url: data.url, sentence: q.sentence, span: q.span, proposed_value: q.proposed_value,
+            answer: choice, corrected_value: corrected || undefined
           })).votes;
         } catch (e) { /* show the thank-you anyway */ }
 
@@ -1008,7 +1050,7 @@
         flip.classList.add("flipped");
       };
 
-      buttons.forEach(b => b.addEventListener("click", () => answer(b.dataset.answer)));
+      buttons.forEach(b => b.addEventListener("click", () => (b.dataset.answer === "no" ? askInstead() : answer(b.dataset.answer))));
       document.getElementById("quizNext").addEventListener("click", () => {
         index++;
         if (index < n) { show(); return; }

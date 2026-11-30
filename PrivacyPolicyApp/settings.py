@@ -76,6 +76,12 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
 ]
 
+# User annotations: a prediction counts as settled only when at least ANNOTATION_MIN_VOTES
+# people gave a definite answer and at least ANNOTATION_MIN_AGREEMENT of them agree.
+# Only settled items are exported as training data.
+ANNOTATION_MIN_VOTES = env.int("ANNOTATION_MIN_VOTES", default=3)
+ANNOTATION_MIN_AGREEMENT = env.float("ANNOTATION_MIN_AGREEMENT", default=0.7)
+
 # The browser extension posts the page HTML with the analysis request
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 

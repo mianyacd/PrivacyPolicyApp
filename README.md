@@ -12,7 +12,7 @@ The results page has three layers, from fastest to most detailed:
 2. **Information flow.** A diagram from *you*, through each type of information, to where it goes: the website itself, or a kind of third party. Line thickness is the number of sentences that describe the flow.
 3. **Full policy text.** The policy with the supporting sentences highlighted. Clicking any card, flow, or category jumps to the sentences behind it.
 
-4. **Help improve the model.** The tool keeps the model's confidence for every prediction. For the predictions it is least sure about, the results page offers a short yes / no quiz ("Is the highlighted part about your contact details?"). Answers are stored anonymously and can be exported to review and retrain the models.
+4. **Help improve the model.** The tool keeps the model's confidence for every prediction. For the predictions it is least sure about, the results page offers a short yes / no quiz ("Is the highlighted part about your contact details?"). If the answer is "no", one more tap says what it is about instead. Answers are stored anonymously. A single answer changes nothing: a prediction counts as settled only when at least 3 people gave a definite answer and at least 70% of them agree (both configurable). Only settled items are exported as training data, and retraining is a separate offline step.
 
 The same analysis is available through a JSON API and a Chrome extension.
 
@@ -77,6 +77,8 @@ The six models are loaded from one Hugging Face model repository, one sub-folder
 |---|---|
 | `HF_MODEL_REPO` | Model repository id. Optional; a default is set in `PrivacyPolicyApp/settings.py`. |
 | `HF_TOKEN` | Hugging Face access token. Only needed if the model repository is private. |
+| `ANNOTATION_MIN_VOTES` | Definite answers needed before a prediction is settled (default 3). |
+| `ANNOTATION_MIN_AGREEMENT` | Share of those answers that must agree (default 0.7). |
 
 ### Chrome extension
 
@@ -152,9 +154,9 @@ Results are cached per URL and re-computed when the "last updated" date on the p
 | `POST /api/collected-pit/` | Just the lists of collected and shared information types |
 | `POST /api/filter-sentences-by-pit/` | Sentences about one information type (`{"url", "pit_value", "include"}`) |
 | `POST /user-question-from-db/` | Answers to two fixed questions (`question_type`: `conflict_statement` or `third_party_sharing`) |
-| `POST /api/annotation-questions/` | The predictions the model is least sure about for a policy (`{"url", "limit", "max_confidence"}`; default: confidence at most 0.85), least-answered first |
-| `POST /api/annotation-answers/` | Store one answer (`{"url", "sentence", "span", "proposed_value", "answer"}` with `answer` = `yes`, `no` or `unsure`). Nothing about the person answering is stored. |
-| `GET /api/annotations/export/` | All answers, aggregated per prediction (optional `?url=`) |
+| `POST /api/annotation-questions/` | The predictions the model is least sure about for a policy and that are not settled yet (`{"url", "limit", "max_confidence"}`; default: confidence at most 0.85), least-answered first. Each comes with the model's next guesses as `alternatives`. |
+| `POST /api/annotation-answers/` | Store one answer (`{"url", "sentence", "span", "proposed_value", "answer"}` with `answer` = `yes`, `no` or `unsure`; with `no`, optionally `corrected_value`: the right type, or `Not personal information`). Nothing about the person answering is stored. |
+| `GET /api/annotations/export/` | Answers aggregated per prediction, with a `status` (`pending`, `confirmed`, `corrected`, `rejected`) and the agreed `label`. `?settled=1` returns only confirmed and corrected items, i.e. training data; `?url=` limits it to one policy. |
 
 ## Performance
 

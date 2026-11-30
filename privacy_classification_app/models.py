@@ -45,6 +45,7 @@ class UserAnnotation(models.Model):
     （AnalyzedSentence 被重建）后仍然可用，可以直接导出用于训练。
     """
     ANSWERS = [("yes", "Yes"), ("no", "No"), ("unsure", "Not sure")]
+    NOT_PERSONAL = "Not personal information"
 
     url = models.URLField()
     sentence = models.TextField()
@@ -52,6 +53,8 @@ class UserAnnotation(models.Model):
     attribute = models.CharField(max_length=100, default="Personal Information Type")
     proposed_value = models.CharField(max_length=100)
     answer = models.CharField(max_length=10, choices=ANSWERS)
+    # 回答 "no" 时用户选的正确类型；NOT_PERSONAL 表示“这不是个人信息”；没选则为空
+    corrected_value = models.CharField(max_length=100, null=True, blank=True)
     model_confidence = models.FloatField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
