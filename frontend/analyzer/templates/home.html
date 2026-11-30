@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+
+<head>
+    <meta charset="UTF-8">
+    <title>Privacy Policy Analysis</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+        body,
+        html {
+            font-family: 'Inter', sans-serif;
+            height: 100%;
+            background-color: #0e0e0e;
+            color: white;
+            text-align: -webkit-auto;
+            display: block;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: row;
+            height: 90vh;
+            text-align: -webkit-auto;
+        }
+
+        .left {
+            flex: 1;
+            background: linear-gradient(135deg, #0a0a0f, #0f1b45 40%, #0e1a38 70%, #000000);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px;
+            position: relative;
+        }
+
+        .left::after {
+            content: '';
+            position: absolute;
+            top: -100px;
+            left: -100px;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(0, 123, 255, 0.3), transparent 70%);
+            z-index: 0;
+            filter: blur(100px);
+        }
+
+        .left h1 {
+            font-size: 3.8em;
+            font-weight: 700;
+            line-height: 1.2;
+            position: relative;
+            z-index: 1;
+            margin: 0;
+        }
+
+        .left p {
+            font-size: 1.6em;
+            margin-top: 10px;
+            color: #b8b8b8;
+            position: relative;
+            z-index: 1;
+        }
+
+        .right {
+            flex: 1;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .right::before {
+            content: '';
+            position: absolute;
+            right: -60px;
+            bottom: -60px;
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, rgba(0, 174, 255, 0.4), transparent 70%);
+            filter: blur(80px);
+        }
+
+        .right h2 {
+            font-size: 2.8em;
+            margin-bottom: 30px;
+            z-index: 1;
+        }
+
+
+        .disclaimer {
+            text-align: center;
+            font-size: 0.9em;
+            padding: 20px;
+            color: #888;
+            background: #fff;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+
+            .left,
+            .right {
+                flex: none;
+                width: 100%;
+                padding: 40px;
+            }
+
+            .left h1 {
+                font-size: 2.6em;
+            }
+
+            .right h2 {
+                font-size: 2em;
+            }
+        }
+
+        .typing-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .fixed {
+            margin-right: 10px;
+            font-weight: 600;
+            color: #000;
+            font-size: 40px;
+        }
+
+        .typing-text {
+            border-right: 2px solid #4caf50;
+            white-space: nowrap;
+            overflow: hidden;
+            font-size: 40px;
+        }
+
+        .animated-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  height: 2.5em;
+}
+
+.animated-list li {
+  opacity: 0;
+  position: absolute;
+  transition: opacity 1s ease-in-out;
+  animation: fadeInOut 32s linear infinite;
+}
+
+.animated-list li:nth-child(1) {
+  animation-delay: 0s;
+}
+.animated-list li:nth-child(2) {
+  animation-delay: 8s;
+}
+.animated-list li:nth-child(3) {
+  animation-delay: 16s;
+}
+.animated-list li:nth-child(4) {
+  animation-delay: 24s;
+}
+
+@keyframes fadeInOut {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  25% { opacity: 1; }
+  30% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.education-box {
+      margin-top: 25px;
+      font-size: 0.9rem;
+      /* background-color: #161b22; */
+      padding: 30px;
+      border-radius: 10px;
+      /* border: 1px solid #30363d; */
+      color: #000000;
+      line-height: 1.5;
+      /* text-align: left; */
+      position: relative;
+      display: inline-block;
+      width: 480px;
+    }
+
+    .education-box strong {
+      color: #0e2980;
+    }
+        /* Cursor blink */
+        @keyframes blink {
+
+            0%,
+            100% {
+                border-color: transparent;
+            }
+
+            50% {
+                border-color: #c6ca72;
+            }
+        }
+
+        .typing-text {
+            animation: blink 1s step-end infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Loading overlay -->
+    <div id="loadingOverlay">
+      <div class="progress-container">
+        <img src="{% static 'loading3.webp' %}" alt="Loading" class="loaderimg" >
+        <!-- <p class="loadingnote">Please Don't Refresh/ press Back Button.</p> -->
+     </div>
+      <div class="education-box">
+        <p><strong>Did you know?</strong></p>
+        <ul class="animated-list">
+          <li>Most websites collect data like your location, device type, and browsing habits.</li>
+          <li>Privacy policies explain how your data is collected, used, and shared.</li>
+          <li>You have the right to know what data is collected and to request its deletion.</li>
+          <li>Look for terms like <strong>"third-party sharing"</strong> and <strong>"data retention"</strong> in any privacy policy.</li>
+        </ul>
+        <!-- <p>We're helping you understand and control your data privacy!</p> -->
+      </div>
+        
+    </div>
+
+    <div class="container">
+        <div class="left">
+            <h1>Privacy Policy</h1>
+            <p>Analysis</p>
+        </div>
+        <div class="right">
+            <!-- <h2>Get Started</h2> -->
+            <div class="typing-container">
+                <span class="fixed">Get Started.</span>
+                <!-- <span class="typing-text" id="typing"></span> -->
+            </div>
+            <div class="input-box">
+                <form method="post" id="analyzeForm" action="{% url 'result' %}">
+                    {% csrf_token %}
+                    <input type="text" placeholder="example.com" name="url" required>
+                    <button type="submit">Go</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="disclaimer">
+        This tool is for informational purposes only and does not constitute legal advice. Accuracy not guaranteed.
+    </div>
+    <!-- <script>
+        const form = document.getElementById("analyzeForm");
+        const overlay = document.getElementById("loadingOverlay");
+        const img = document.getElementById("loadingImage");
+        const images = [
+          "{% static 'loading1.gif' %}",
+          "{% static 'loading2.gif' %}"
+        ];
+      
+        let imgIndex = 0;
+      
+        form.addEventListener("submit", function () {
+          overlay.style.display = "block";
+      
+          // Rotate loading images
+          setInterval(() => {
+            imgIndex = (imgIndex + 1) % images.length;
+            img.src = images[imgIndex];
+          }, 4000);
+      
+        });
+      </script> -->
+
+    <!-- <script>
+        const form = document.getElementById("analyzeForm");
+        const overlay = document.getElementById("loadingOverlay");
+        const loadingImg = document.getElementById("loadingImage");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+      
+        const images = [
+          "{% static 'loading1.gif' %}",
+          "{% static 'loading2.gif' %}"
+        ];
+        let imgIndex = 0;
+      
+        form.addEventListener("submit", function (e) {
+          e.preventDefault(); // Prevent full page reload
+      
+          overlay.style.display = "block";
+      
+          // Rotate loading images every 4 seconds
+          setInterval(() => {
+            imgIndex = (imgIndex + 1) % images.length;
+            loadingImg.src = images[imgIndex];
+          }, 4000);
+      
+          // Start simulated progress
+          let progress = 0;
+          const progressInterval = setInterval(() => {
+            if (progress < 95) {
+              progress += Math.floor(Math.random() * 3) + 1;
+              if (progress > 95) progress = 95;
+              progressBar.style.width = progress + "%";
+              progressText.textContent = progress + "%";
+            }
+          }, 200);
+      
+          // Get CSRF token
+          function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== "") {
+              const cookies = document.cookie.split(";");
+              for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                  cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                  break;
+                }
+              }
+            }
+            return cookieValue;
+          }
+          const csrftoken = getCookie("csrftoken");
+      
+          // Prepare form data
+          const formData = new FormData(form);
+      
+          fetch(form.action || window.location.href, {
+            method: "POST",
+            body: formData,
+            headers: {
+              "X-Requested-With": "XMLHttpRequest",
+              "X-CSRFToken": csrftoken
+            }
+          })
+          .then(response => response.text())
+          .then(html => {
+            clearInterval(progressInterval);
+            progress = 100;
+            progressBar.style.width = "100%";
+            progressText.textContent = "100%";
+      
+            // Replace page content
+            document.open();
+            document.write(html);
+            document.close();
+          })
+          .catch(error => {
+            clearInterval(progressInterval);
+            progressBar.style.backgroundColor = "red";
+            progressText.textContent = "Error!";
+            console.error("Submission Error:", error);
+          });
+        });
+      </script> -->
+
+    <script>
+        const form = document.getElementById("analyzeForm");
+        const overlay = document.getElementById("loadingOverlay");
+        const loadingImg = document.getElementById("loadingImage");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+
+        const images = [
+            "{% static 'loading1.gif' %}",
+            "{% static 'loading2.gif' %}"
+        ];
+        let imgIndex = 0;
+
+        form.addEventListener("submit", function () {
+            // Show overlay
+            overlay.style.display = "block";
+
+            // Rotate loading images every 4s
+            setInterval(() => {
+                imgIndex = (imgIndex + 1) % images.length;
+                loadingImg.src = images[imgIndex];
+            }, 4000);
+
+            // Start progress bar animation
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                if (progress < 95) {
+                    progress += Math.floor(Math.random() * 3) + 1;
+                    if (progress > 95) progress = 95;
+                    progressBar.style.width = progress + "%";
+                    progressText.textContent = progress + "%";
+                }
+            }, 200);
+
+            // Let the browser continue submitting the form
+            // When page unloads, browser stops JS automatically
+        });
+    </script>
+
+
+</body>
+
+</html>

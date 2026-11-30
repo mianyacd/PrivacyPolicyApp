@@ -1,0 +1,630 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Results</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --first: #9333ea;          /* first party: collected by this website */
+      --third: #0891b2;          /* third party: shared with others */
+      --text-primary: #1f2937;
+      --text-secondary: #6b7280;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Poppins', 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      color: #1f2937;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0a0a0f, #0f1b45 40%, #0e1a38 70%, #000000);
+      padding: 22px 30px;
+      color: white;
+      text-align: center;
+    }
+
+    header h1 { margin: 0; font-size: 1.8rem; }
+    header p { margin: 8px 0 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 7px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+    .back-link:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Information flow diagram */
+    .flow-card {
+      max-width: 1360px;
+      margin: 24px auto 0;
+      padding: 0 20px;
+    }
+    .flow-card details {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.05);
+      padding: 16px 20px;
+    }
+    .flow-card summary { font-size: 18px; font-weight: 700; cursor: pointer; }
+    .flow-note { font-size: 13px; color: var(--text-secondary); margin: 8px 0 4px; }
+    .flow-legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--text-primary); margin: 8px 0; }
+    .flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .flow-legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+    #flowChart { position: relative; }
+    #flowChart svg { display: block; width: 100%; max-width: 940px; height: auto; margin: 0 auto; }
+    #flowChart text { font-size: 14.5px; fill: var(--text-primary); }
+    #flowChart text.col-title { font-size: 12px; font-weight: 700; fill: var(--text-secondary); letter-spacing: 0.04em; }
+    #flowChart text.node-count { fill: var(--text-secondary); }
+    #flowChart .link { opacity: 0.32; cursor: pointer; transition: opacity 0.15s; }
+    #flowChart .link.neutral { cursor: default; opacity: 0.5; }
+    #flowChart .link.clickable:hover, #flowChart .link.selected { opacity: 0.7; }
+    #flowTip {
+      position: absolute;
+      display: none;
+      max-width: 300px;
+      padding: 8px 10px;
+      background: #111827;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.45;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    /* Left: categories */
+    .sidebar {
+      flex: 0 0 300px;
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+    }
+
+    .content-box {
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.05);
+      background-color: #fff;
+      border-top: 4px solid transparent;
+    }
+    .first-party { border-top-color: var(--first); }
+    .third-party { border-top-color: var(--third); }
+
+    .title { display: flex; align-items: center; }
+    .title h3 { font-size: 19px; margin: 0 0 0 12px; }
+    .title svg { width: 1.6rem; height: 1.6rem; }
+    .icon-wrap { border-radius: 9999px; padding: 9px; display: flex; }
+    .icon-purple { background: #f3e8ff; color: #9333ea; }
+    .icon-blue { background: #cffafe; color: var(--third); }
+
+    .content-box > p { font-size: 13px; color: #555; margin: 10px 0 14px; }
+
+    .content-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      background: #f9f5ff;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      text-align: left;
+      cursor: pointer;
+    }
+    .content-item.blue { background: #ecfeff; }
+    .content-item:hover { border-color: #d8b4fe; }
+    .content-item.blue:hover { border-color: #67e8f9; }
+    .content-item.active { border-color: var(--first); background: #f3e8ff; }
+    .content-item.blue.active { border-color: var(--third); background: #cffafe; }
+    .content-item .count {
+      flex: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+      background: #fff;
+      border-radius: 9999px;
+      padding: 2px 9px;
+    }
+    .empty-note { font-size: 13px; color: #6b7280; margin: 0; }
+
+    /* Right: full policy */
+    .policy {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 32px);
+      position: sticky;
+      top: 16px;
+    }
+
+    .policy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .policy-bar h2 { font-size: 18px; margin: 0; }
+    .match-controls { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; }
+    .match-controls button {
+      padding: 6px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #0e1a38;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .match-controls button:hover:not(:disabled) { background: #f1f5f9; }
+    .match-controls button:disabled { opacity: 0.45; cursor: default; }
+
+    #policyText {
+      position: relative;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 24px 24px;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    #policyText p { margin: 14px 0; overflow-wrap: anywhere; }
+
+    .hl-sentence { background: #fef9c3; border-radius: 3px; padding: 2px 0; }
+    .hl-sentence.current { background: #fde68a; outline: 2px solid #f59e0b; outline-offset: 1px; }
+    .hl-sentence mark { background: #fbbf24; color: inherit; font-weight: 700; border-radius: 3px; padding: 0 2px; }
+
+    .error-box {
+      max-width: 760px;
+      margin: 40px auto;
+      padding: 20px 24px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      color: #991b1b;
+      overflow-wrap: anywhere;
+    }
+    .error-box a { color: #0e1a38; font-weight: 600; }
+
+    footer { padding: 20px; text-align: center; font-size: 0.85rem; color: #9ca3af; }
+
+    @media (max-width: 860px) {
+      .layout { flex-direction: column; }
+      .sidebar { position: static; flex-basis: auto; width: 100%; max-height: none; }
+      .policy { position: static; height: 80vh; width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Privacy Policy Analysis</h1>
+    <p>Analyzing: <strong>{{ entered_url }}</strong></p>
+    <a class="back-link" href="{% url 'home' %}">&larr; Analyze another policy</a>
+  </header>
+
+  {% if error %}
+  <div class="error-box">
+    <p><strong>We could not analyze this page.</strong></p>
+    <p>{{ error }}</p>
+    <p><a href="{% url 'home' %}">&larr; Try another URL</a></p>
+  </div>
+  {% else %}
+  <div class="flow-card" id="flowCard">
+    <details open>
+      <summary>Information Flow</summary>
+      <p class="flow-note">How your information moves, according to this policy. Line thickness shows how many sentences describe the flow. Click a line to read those sentences below.</p>
+      <div class="flow-legend">
+        <span><i style="background: var(--first)"></i>Collected by this website</span>
+        <span><i style="background: var(--third)"></i>Shared with third parties</span>
+      </div>
+      <div id="flowChart"><div id="flowTip"></div></div>
+    </details>
+  </div>
+
+  <div class="layout" id="policyLayout">
+    <aside class="sidebar">
+      <div class="content-box first-party">
+        <div class="title">
+          <div class="icon-wrap icon-purple">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+            </svg>
+          </div>
+          <h3>First Party</h3>
+        </div>
+        <p>Information this site collects and uses</p>
+        <div id="firstList"></div>
+      </div>
+
+      <div class="content-box third-party">
+        <div class="title">
+          <div class="icon-wrap icon-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+            </svg>
+          </div>
+          <h3>Third Party</h3>
+        </div>
+        <p>Information shared with other parties</p>
+        <div id="thirdList"></div>
+      </div>
+    </aside>
+
+    <section class="policy">
+      <div class="policy-bar">
+        <h2>Full Privacy Policy</h2>
+        <div class="match-controls">
+          <span id="matchInfo">Select a category on the left to find it in the policy.</span>
+          <button type="button" id="prevBtn" disabled>Previous</button>
+          <button type="button" id="nextBtn" disabled>Next</button>
+          <button type="button" id="clearBtn" disabled>Clear</button>
+        </div>
+      </div>
+      <div id="policyText"></div>
+    </section>
+  </div>
+  {% endif %}
+
+  <footer>
+    <strong>Disclaimer:</strong> The information provided is for general informational purposes only. While we strive to ensure accuracy, we make no guarantees about the completeness or reliability of the information. Use at your own risk.
+  </footer>
+
+  {% if analysis %}
+  {{ analysis|json_script:"analysis-data" }}
+  <script>
+    const data = JSON.parse(document.getElementById("analysis-data").textContent);
+    const groups = {
+      first: data.first_party_collected || [],
+      third: data.third_party_shared || []
+    };
+    const partyNames = { first: "First Party", third: "Third Party" };
+
+    // Results cached before the backend returned the full text have no paragraphs:
+    // fall back to showing just the sentences that were found.
+    let paragraphs = data.paragraphs;
+    if (!Array.isArray(paragraphs)) {
+      paragraphs = [];
+      const seen = new Map();
+      Object.values(groups).forEach(items => items.forEach(item => item.details.forEach(d => {
+        if (!seen.has(d.sentence)) { seen.set(d.sentence, paragraphs.length); paragraphs.push(d.sentence); }
+        d.paragraph_index = seen.get(d.sentence);
+      })));
+    }
+
+    const policyText = document.getElementById("policyText");
+    const matchInfo = document.getElementById("matchInfo");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const clearBtn = document.getElementById("clearBtn");
+
+    const paragraphEls = paragraphs.map(text => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      policyText.appendChild(p);
+      return p;
+    });
+    if (paragraphs.length === 0) {
+      policyText.innerHTML = "<p>No policy text was found on this page.</p>";
+    }
+
+    let touched = [];      // paragraph indexes that currently contain highlights
+    let matches = [];      // highlighted sentence elements, in page order
+    let current = 0;
+    let selection = null;  // label of what is highlighted
+
+    function uniqueSentences(details) {
+      return new Set(details.map(d => d.paragraph_index + "\n" + d.sentence)).size;
+    }
+
+    function renderList(party, containerId) {
+      const container = document.getElementById(containerId);
+      if (groups[party].length === 0) {
+        container.innerHTML = '<p class="empty-note">Nothing found in this policy.</p>';
+        return;
+      }
+      groups[party].forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "content-item" + (party === "third" ? " blue" : "");
+        const name = document.createElement("span");
+        name.textContent = item.attribute;
+        const count = document.createElement("span");
+        count.className = "count";
+        count.textContent = uniqueSentences(item.details);
+        btn.append(name, count);
+        btn.addEventListener("click", () => select(`${item.attribute} · ${partyNames[party]}`, item.details, btn));
+        container.appendChild(btn);
+      });
+    }
+
+    // Split `text` into plain pieces and highlighted pieces. `ranges` = [{start, end, make}]
+    function buildPieces(text, ranges) {
+      const frag = document.createDocumentFragment();
+      let pos = 0;
+      ranges.sort((a, b) => a.start - b.start).forEach(r => {
+        if (r.start < pos) return;               // overlaps the previous one: skip
+        if (r.start > pos) frag.append(text.slice(pos, r.start));
+        frag.append(r.make(text.slice(r.start, r.end)));
+        pos = r.end;
+      });
+      if (pos < text.length) frag.append(text.slice(pos));
+      return frag;
+    }
+
+    function clearHighlights() {
+      touched.forEach(i => { paragraphEls[i].textContent = paragraphs[i]; });
+      touched = [];
+      matches = [];
+      document.querySelectorAll(".content-item.active").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll("#flowChart .link.selected").forEach(el => el.classList.remove("selected"));
+    }
+
+    // Highlight the sentences behind `details` in the policy text and jump to the first one.
+    function select(label, details, activeEl) {
+      clearHighlights();
+      if (activeEl) activeEl.classList.add(activeEl.classList.contains("link") ? "selected" : "active");
+      selection = label;
+
+      // paragraph index -> sentence -> spans to mark inside it
+      const byParagraph = new Map();
+      details.forEach(d => {
+        if (!byParagraph.has(d.paragraph_index)) byParagraph.set(d.paragraph_index, new Map());
+        const sentences = byParagraph.get(d.paragraph_index);
+        if (!sentences.has(d.sentence)) sentences.set(d.sentence, []);
+        sentences.get(d.sentence).push(d);
+      });
+
+      [...byParagraph.keys()].sort((a, b) => a - b).forEach(index => {
+        const text = paragraphs[index];
+        const el = paragraphEls[index];
+        if (text === undefined) return;
+
+        const ranges = [];
+        byParagraph.get(index).forEach((details, sentence) => {
+          const start = text.indexOf(sentence);
+          if (start === -1) return;
+          ranges.push({
+            start,
+            end: start + sentence.length,
+            make: sentenceText => {
+              const wrap = document.createElement("span");
+              wrap.className = "hl-sentence";
+              const purposes = [...new Set(details.map(d => d.purpose && d.purpose.value).filter(v => v && v !== "Unknown"))];
+              if (purposes.length) wrap.title = "Purpose: " + purposes.join(", ");
+              const spanRanges = [];
+              details.forEach(d => {
+                if (!d.span) return;
+                const at = sentenceText.toLowerCase().indexOf(d.span.toLowerCase());
+                if (at !== -1) spanRanges.push({
+                  start: at,
+                  end: at + d.span.length,
+                  make: t => { const m = document.createElement("mark"); m.textContent = t; return m; }
+                });
+              });
+              wrap.append(buildPieces(sentenceText, spanRanges));
+              return wrap;
+            }
+          });
+        });
+        if (ranges.length === 0) return;
+
+        el.textContent = "";
+        el.append(buildPieces(text, ranges));
+        touched.push(index);
+      });
+
+      matches = [...policyText.querySelectorAll(".hl-sentence")];
+      clearBtn.disabled = false;
+      if (matches.length === 0) {
+        matchInfo.textContent = `Could not locate "${label}" in the text.`;
+        prevBtn.disabled = nextBtn.disabled = true;
+        return;
+      }
+      focus(0);
+    }
+
+    function focus(index) {
+      current = index;
+      matches.forEach(el => el.classList.remove("current"));
+      const el = matches[current];
+      el.classList.add("current");
+
+      // Scroll inside the policy pane only, keeping the page itself where it is
+      const paneRect = policyText.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      policyText.scrollTo({
+        top: policyText.scrollTop + (elRect.top - paneRect.top) - policyText.clientHeight / 3,
+        behavior: "smooth"
+      });
+
+      matchInfo.textContent = `${selection} — ${current + 1} of ${matches.length}`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === matches.length - 1;
+    }
+
+    prevBtn.addEventListener("click", () => { if (current > 0) focus(current - 1); });
+    nextBtn.addEventListener("click", () => { if (current < matches.length - 1) focus(current + 1); });
+    clearBtn.addEventListener("click", () => {
+      clearHighlights();
+      selection = null;
+      matchInfo.textContent = "Select a category on the left to find it in the policy.";
+      prevBtn.disabled = nextBtn.disabled = clearBtn.disabled = true;
+    });
+
+    renderList("first", "firstList");
+    renderList("third", "thirdList");
+
+    // ---------------- Information flow diagram ----------------
+    // You -> type of information -> where it goes (this website, or a kind of third party)
+    function renderFlow() {
+      const SVG = "http://www.w3.org/2000/svg";
+      const chart = document.getElementById("flowChart");
+      const tip = document.getElementById("flowTip");
+      const WEBSITE = "This website";
+
+      // flows: key "type|destination" -> { type, dest, kind, details }
+      const flows = new Map();
+      const addFlow = (type, dest, kind, d) => {
+        const key = type + "|" + dest;
+        if (!flows.has(key)) flows.set(key, { type, dest, kind, details: [] });
+        flows.get(key).details.push(d);
+      };
+      groups.first.forEach(item => item.details.forEach(d => addFlow(item.attribute, WEBSITE, "first", d)));
+      groups.third.forEach(item => item.details.forEach(d =>
+        addFlow(item.attribute, (d.third_party && d.third_party.value) || "Unspecified third party", "third", d)));
+
+      const links = [...flows.values()].map(f => ({ ...f, value: uniqueSentences(f.details) }));
+      if (links.length === 0) { document.getElementById("flowCard").style.display = "none"; return; }
+
+      const total = arr => arr.reduce((sum, l) => sum + l.value, 0);
+      const byDesc = (a, b) => b.value - a.value || a.name.localeCompare(b.name);
+      const types = [...new Set(links.map(l => l.type))]
+        .map(name => ({ name, value: total(links.filter(l => l.type === name)) })).sort(byDesc);
+      const dests = [...new Set(links.map(l => l.dest))]
+        .map(name => ({ name, kind: name === WEBSITE ? "first" : "third", value: total(links.filter(l => l.dest === name)) }))
+        .sort((a, b) => (a.kind === b.kind ? byDesc(a, b) : a.kind === "first" ? -1 : 1));
+
+      // Geometry (viewBox units)
+      const W = 1000, TOP = 34, GAP = 12, NODE_W = 12;
+      const X_USER = 110, X_TYPE = 430, X_DEST = 760;
+      const grand = total(links);
+      const rows = Math.max(types.length, dests.length);
+      const unit = Math.max(6, Math.min(22, (330 - (rows - 1) * GAP) / grand));
+      const H = TOP + grand * unit + (rows - 1) * GAP + 16;
+
+      const stack = (nodes, offset) => {
+        let y = TOP + offset;
+        nodes.forEach(n => { n.y = y; n.h = n.value * unit; n.used = 0; y += n.h + GAP; });
+      };
+      stack(types, 0);
+      stack(dests, 0);
+      const user = { y: TOP, h: grand * unit, used: 0 };
+
+      const el = (name, attrs, parent) => {
+        const node = document.createElementNS(SVG, name);
+        Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+        if (parent) parent.appendChild(node);
+        return node;
+      };
+      const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+        "aria-label": "Information flow: from you, by type of information, to this website and to third parties" });
+      const color = kind => getComputedStyle(document.documentElement).getPropertyValue(kind === "first" ? "--first" : "--third").trim();
+
+      // A ribbon between two vertical edges
+      const ribbon = (x0, y0, x1, y1, h) => {
+        const mx = (x0 + x1) / 2;
+        return `M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1} L${x1},${y1 + h} C${mx},${y1 + h} ${mx},${y0 + h} ${x0},${y0 + h} Z`;
+      };
+
+      const showTip = (evt, html) => {
+        tip.innerHTML = html;
+        tip.style.display = "block";
+        const box = chart.getBoundingClientRect();
+        const x = Math.min(evt.clientX - box.left + 14, box.width - tip.offsetWidth - 4);
+        tip.style.left = Math.max(0, x) + "px";
+        tip.style.top = (evt.clientY - box.top + 14) + "px";
+      };
+      const hideTip = () => { tip.style.display = "none"; };
+      const plural = n => n + (n === 1 ? " sentence" : " sentences");
+      const esc = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+      const linkLayer = el("g", {}, svg);
+
+      // You -> type (neutral: this only says the information is yours)
+      types.forEach(t => {
+        el("path", { d: ribbon(X_USER + NODE_W, user.y + user.used, X_TYPE, t.y, t.h), fill: "#9ca3af", class: "link neutral" }, linkLayer);
+        user.used += t.h;
+      });
+
+      // type -> destination
+      types.forEach(t => {
+        dests.forEach(dst => {
+          const link = links.find(l => l.type === t.name && l.dest === dst.name);
+          if (!link) return;
+          const h = link.value * unit;
+          const path = el("path", {
+            d: ribbon(X_TYPE + NODE_W, t.y + t.used, X_DEST, dst.y + dst.used, h),
+            fill: color(link.kind), class: "link clickable", tabindex: "0", role: "button",
+            "aria-label": `${link.type} to ${link.dest}, ${plural(link.value)}`
+          }, linkLayer);
+          t.used += h; dst.used += h;
+
+          const purposes = [...new Set(link.details.map(d => d.purpose && d.purpose.value).filter(v => v && v !== "Unknown"))];
+          const html = `<strong>${esc(link.type)} &rarr; ${esc(link.dest)}</strong><br>${plural(link.value)}` +
+            (purposes.length ? `<br>Purpose: ${esc(purposes.join(", "))}` : "");
+          const open = () => {
+            select(`${link.type} → ${link.dest}`, link.details, path);
+            document.getElementById("policyLayout").scrollIntoView({ behavior: "smooth", block: "start" });
+          };
+          path.addEventListener("mousemove", evt => showTip(evt, html));
+          path.addEventListener("mouseleave", hideTip);
+          path.addEventListener("click", open);
+          path.addEventListener("keydown", evt => { if (evt.key === "Enter" || evt.key === " ") { evt.preventDefault(); open(); } });
+        });
+      });
+
+      // Nodes and labels (labels in text colour; the bar beside them carries the colour)
+      const label = (x, y, anchor, name, count) => {
+        const text = el("text", { x, y, "text-anchor": anchor, "dominant-baseline": "middle",
+          stroke: "#fff", "stroke-width": 4, "paint-order": "stroke", "stroke-linejoin": "round" }, svg);
+        text.append(name + " ");
+        const c = el("tspan", { class: "node-count" }, text);
+        c.textContent = `(${count})`;
+      };
+      el("rect", { x: X_USER, y: user.y, width: NODE_W, height: user.h, rx: 3, fill: "#4b5563" }, svg);
+      el("text", { x: X_USER - 10, y: user.y + user.h / 2, "text-anchor": "end", "dominant-baseline": "middle", "font-weight": 700 }, svg).textContent = "You";
+      types.forEach(t => {
+        el("rect", { x: X_TYPE, y: t.y, width: NODE_W, height: t.h, rx: 3, fill: "#4b5563" }, svg);
+        label(X_TYPE - 8, t.y + t.h / 2, "end", t.name, t.value);
+      });
+      dests.forEach(dst => {
+        el("rect", { x: X_DEST, y: dst.y, width: NODE_W, height: dst.h, rx: 3, fill: color(dst.kind) }, svg);
+        label(X_DEST + NODE_W + 8, dst.y + dst.h / 2, "start", dst.name, dst.value);
+      });
+
+      [[X_USER + NODE_W / 2, "YOU"], [X_TYPE + NODE_W / 2, "TYPE OF INFORMATION"], [X_DEST + NODE_W / 2, "WHERE IT GOES"]]
+        .forEach(([x, title]) => { el("text", { x, y: 14, "text-anchor": "middle", class: "col-title" }, svg).textContent = title; });
+
+      chart.appendChild(svg);
+    }
+    renderFlow();
+  </script>
+  {% endif %}
+</body>
+
+</html>

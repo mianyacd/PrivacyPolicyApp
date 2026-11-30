@@ -1,0 +1,66 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>In Detail</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style> 
+         body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+    }
+    header {
+      background: linear-gradient(135deg, #0a0a0f, #0f1b45 40%, #0e1a38 70%, #000000);
+      padding: 30px;
+      color: white;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+    
+    footer {
+      padding: 25px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #c6c6c6;
+    }
+    </style>
+</head>
+<body>
+  <header>
+    <h1>Privacy Policy Analysis</h1>
+    <!-- <p>Analyzing: <strong>{{ entered_url }}</strong></p> -->
+  </header>
+<!-- <h2>Showing Results for: {{ entered_url }}</h2> -->
+
+
+    <div class="container">
+        <h2>Privacy Policy Analysis</h2>
+        <h3>{{ label }} - {{ party }}</h3>
+        
+        <div class="detail_cont">
+        <div class="detail-box">
+          <ul>
+                {% for text in texts %}
+                  <li>{{ text|safe }}</li>
+                {% empty %}
+                  <p>No texts found for this label.</p>
+                {% endfor %}
+          </div>
+    <div class="score-cards">
+          <div class="card">{{ count_paragraphs }}<br /><span>No.of Points</span></div>
+          <div class="card">{{ total_words }}<br /><span>Total Words</span></div>
+          <div class="card">{{ reading_time_minutes }} Min.<br /><span>Reading Time </span></div>
+        </div>
+    </div>
+
+        </div>
+
+      </div>
+      <footer>
+        <strong>Disclaimer:</strong> The information provided is for general informational purposes only. While we strive to ensure accuracy, we make no guarantees about the completeness or reliability of the information. Use at your own risk.
+      </footer>
+</body>
+</html>

@@ -13,6 +13,8 @@ __pycache__/
 
 # Django static/
 static/
+# the web frontend ships its own static files
+!frontend/static/
 
 # Model folders (Hugging Face fine-tuned models)
 fine_tuned_bert_5/
