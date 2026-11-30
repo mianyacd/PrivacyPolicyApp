@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Question Result</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <h2>{{ question|default:"Question Result" }}</h2>
+    <p class="text-muted"><strong>Policy URL:</strong> {{ policy_url }}</p>
+
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+
+    {% elif question_type == "conflict_statement" %}
+        <p class="fs-5"><strong>Answer:</strong> {{ answer }}</p>
+        {% if conflicting_attributes %}
+            <p>These personal information types appear in both a "does" and a "does not" statement:</p>
+            <ul>
+                {% for attr in conflicting_attributes %}<li>{{ attr }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+
+    {% elif question_type == "third_party_sharing" %}
+        {% if shared_info %}
+            <table class="table table-striped bg-white">
+                <thead><tr><th>Personal information</th><th>Third party</th><th>Sentence</th></tr></thead>
+                <tbody>
+                {% for item in shared_info %}
+                    <tr><td>{{ item.personal_info }}</td><td>{{ item.third_party }}</td><td>{{ item.sentence }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No shared personal information found.</p>
+        {% endif %}
+    {% endif %}
+
+    <a class="btn btn-outline-secondary" href="/question-form/?url={{ policy_url|urlencode:'' }}">Ask another question</a>
+    <a class="btn btn-outline-secondary" href="/?url={{ policy_url|urlencode:'' }}">Back to analysis</a>
+</div>
+</body>
+</html>

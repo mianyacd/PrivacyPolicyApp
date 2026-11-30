@@ -73,6 +73,9 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
 ]
 
+# The browser extension posts the page HTML with the analysis request
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
 CORS_ALLOWED_ORIGINS = [
     'chrome-extension://mdbajkgbjlihdkchoagfhgonnnambpeh'
 ]

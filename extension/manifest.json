@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Privacy Policy Analyzer",
+  "version": "1.0",
+  "description": "Analyze any website’s privacy policy using AI.",
+  "background": {
+  "service_worker": "background.js"
+},
+"side_panel": {
+    "default_path": "panel.html"
+  },
+  "permissions": [ "sidePanel", "scripting", "tabs"],
+  "host_permissions": [
+  "http://127.0.0.1:8000/*",
+  "http://*/*",
+  "https://*/*"
+],
+  "action": {
+    "default_icon": "hello_extensions.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

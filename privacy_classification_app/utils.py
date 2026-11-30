@@ -2,20 +2,13 @@ import requests
 from bs4 import BeautifulSoup
 import re
 
-def extract_last_updated(url):
+def extract_last_updated_from_html(html):
     """
-    从隐私政策页面提取“Last Updated”或类似字段。
+    从隐私政策页面 HTML 提取“Last Updated”或类似字段。
     返回 YYYY-MM-DD 格式 或 None。
     """
     try:
-        headers = {"User-Agent": "Mozilla/5.0"}
-        response = requests.get(url, headers=headers, timeout=10)
-        if response.status_code != 200:
-            return None
-
-        soup = BeautifulSoup(response.text, 'html.parser')
-        text = soup.get_text().lower()
-
+        text = BeautifulSoup(html, 'html.parser').get_text().lower()
         for keyword in ["last updated", "effective date", "last modified"]:
             idx = text.find(keyword)
             if idx != -1:
@@ -24,6 +17,19 @@ def extract_last_updated(url):
                 if match:
                     return match.group(1)
         return None
+    except Exception:
+        return None
+
+
+def extract_last_updated(url):
+    """
+    抓取页面并提取更新日期；抓取失败返回 None。
+    """
+    try:
+        response = requests.get(url, timeout=10)
+        if response.status_code != 200:
+            return None
+        return extract_last_updated_from_html(response.text)
     except Exception:
         return None
 

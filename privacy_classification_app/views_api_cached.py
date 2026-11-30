@@ -301,19 +301,20 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
-from .models import PolicyCache
-from .utils import extract_last_updated
-from .services.privacy_pipeline import run_privacy_pipeline
 import traceback
+
+from .views import PolicyFetchError
+from .services.analysis_manager import analyze_and_store_pipeline
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CollectedAndSharedDetailedView(APIView):
     """
-    输入: 隐私策略 URL
+    输入: { "url": 隐私策略 URL, "html": 可选，页面 HTML }
     输出: First Party & Third Party 的 Personal Information (带缓存)
-    缓存逻辑:
-        - 如果 URL 存在并且 last_updated_date 一致，返回缓存
-        - 否则调用 pipeline 处理，并更新缓存
+
+    分析结果同时写入 AnalyzedSentence 表，供 user-question-from-db 使用。
+    提供 html 时后端不再抓取页面（浏览器扩展用，适用于拦截服务器抓取的网站）。
     """
     def post(self, request):
         url = request.data.get("url")
@@ -321,30 +322,10 @@ class CollectedAndSharedDetailedView(APIView):
             return Response({"error": "Missing 'url'"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            # 检查缓存
-            cached_entry = PolicyCache.objects.filter(url=url).first()
-            latest_date = extract_last_updated(url)
-
-            if cached_entry and cached_entry.last_updated_date == latest_date:
-                return Response(cached_entry.cached_result)
-
-            # 重新跑 pipeline
-            result = run_privacy_pipeline(url)
-
-            # 更新缓存
-            if cached_entry:
-                cached_entry.cached_result = result
-                cached_entry.last_updated_date = latest_date
-                cached_entry.save()
-            else:
-                PolicyCache.objects.create(
-                    url=url,
-                    last_updated_date=latest_date,
-                    cached_result=result
-                )
-
-            return Response(result)
-
+            return Response(analyze_and_store_pipeline(url, html=request.data.get("html")))
+        except PolicyFetchError as e:
+            return Response({"error": "Failed to fetch URL", "message": str(e.detail)},
+                            status=status.HTTP_502_BAD_GATEWAY)
         except Exception as e:
             return Response({
                 "error": "Failed to process URL",
@@ -353,17 +334,6 @@ class CollectedAndSharedDetailedView(APIView):
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
-from .services.analysis_manager import analyze_and_store_pipeline
-
-@method_decorator(csrf_exempt, name='dispatch')
-class AnalyzeAndStoreView(APIView):
-    def post(self, request):
-        url = request.data.get("url")
-        if not url:
-            return Response({"error": "Missing URL"}, status=400)
-        try:
-            result = analyze_and_store_pipeline(url)
-            return Response(result)
-        except Exception as e:
-            return Response({"error": str(e)}, status=500)
+# 与 collected-and-shared-detailed 行为相同，保留旧路由 analyze-and-store/
+class AnalyzeAndStoreView(CollectedAndSharedDetailedView):
+    pass

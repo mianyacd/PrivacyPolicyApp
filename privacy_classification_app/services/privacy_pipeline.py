@@ -1,66 +1,110 @@
 from ..views_api import extract_paragraphs_from_url, predict_paragraph_category
 from ..views_api import extract_from_paragraph, span_model, span_tokenizer
-from ..attribute_predictor import predict_purpose_value, predict_does_not_label, predict_pit_value
+from ..attribute_predictor import (
+    predict_purpose_value, predict_does_not_label, predict_pit_value, predict_tpe_value
+)
 from ..utils import is_real_span
 
-def run_privacy_pipeline(url):
+FIRST_PARTY = "First Party Collection/Use"
+THIRD_PARTY = "Third Party Sharing/Collection"
+
+# Bump when the shape of the cached result or the stored rows changes,
+# so older PolicyCache entries are re-analyzed instead of reused.
+SCHEMA_VERSION = 3
+
+
+def analyze_paragraphs(paragraphs):
     """
-    执行完整的隐私策略分析，返回带详细信息的 JSON。
+    对段落逐句分析，返回扁平的记录列表：每个 (句子, 类别, 个人信息片段) 一条。
+    包含 Does 和 Does Not 两种陈述，以及第三方实体，供存库和问答使用。
     """
-    paragraphs = extract_paragraphs_from_url(url)
-    first_party_map = {}
-    third_party_map = {}
+    records = []
+    seen = set()
 
     for para in paragraphs:
         labels = predict_paragraph_category(para)
-        if not any(lbl in ["First Party Collection/Use", "Third Party Sharing/Collection"] for lbl in labels):
+        if not any(lbl in (FIRST_PARTY, THIRD_PARTY) for lbl in labels):
             continue
 
-        extracted = extract_from_paragraph(para, labels, span_model, span_tokenizer)
-        for sentence_item in extracted:
+        for sentence_item in extract_from_paragraph(para, labels, span_model, span_tokenizer):
             category = sentence_item.get("category")
             attributes = sentence_item.get("attributes", {})
             sentence = sentence_item.get("sentence", "")
 
             does_spans = attributes.get("Does/Does Not", [])
-            does_text_span = does_spans[0] if does_spans else None
+            does_span = does_spans[0] if does_spans else None
             does_value = predict_does_not_label(", ".join(does_spans)) if does_spans else "Unknown"
 
             purpose_spans = attributes.get("Purpose", [])
-            purpose_text_span = purpose_spans[0] if purpose_spans else None
-            purpose_value = predict_purpose_value(purpose_text_span) if purpose_text_span else "Unknown"
+            purpose_span = purpose_spans[0] if purpose_spans else None
+            purpose_value = predict_purpose_value(purpose_span) if purpose_span else "Unknown"
+
+            tpe_span = tpe_value = None
+            if category == THIRD_PARTY:
+                tpe_spans = [s for s in attributes.get("Third Party Entity", []) if is_real_span(s, sentence)]
+                if tpe_spans:
+                    tpe_span = tpe_spans[0]
+                    tpe_value = predict_tpe_value(tpe_span)
 
             for pit_span in attributes.get("Personal Information Type", []):
-                if is_real_span(pit_span, sentence):
-                    predicted_value = predict_pit_value(pit_span)
-                    detail_tuple = (
-                        pit_span, sentence, does_value, does_text_span, purpose_value, purpose_text_span
-                    )
+                if not is_real_span(pit_span, sentence):
+                    continue
+                key = (category, sentence, pit_span)
+                if key in seen:
+                    continue
+                seen.add(key)
+                records.append({
+                    "category": category,
+                    "sentence": sentence,
+                    "pit_span": pit_span,
+                    "pit_value": predict_pit_value(pit_span),
+                    "does_value": does_value,
+                    "does_span": does_span,
+                    "purpose_value": purpose_value,
+                    "purpose_span": purpose_span,
+                    "third_party_entity_value": tpe_value,
+                    "third_party_entity_span": tpe_span,
+                })
 
-                    if category == "First Party Collection/Use" and does_value == "Does":
-                        first_party_map.setdefault(predicted_value, set()).add(detail_tuple)
-                    elif category == "Third Party Sharing/Collection"and does_value == "Does":
-                        third_party_map.setdefault(predicted_value, set()).add(detail_tuple)
+    return records
 
-    def format_details(data_map):
+
+def build_result(url, records):
+    """
+    把记录整理成前端使用的 JSON：只保留 "Does" 的陈述，按个人信息类型分组。
+    """
+    def group(category):
+        grouped = {}
+        for r in records:
+            if r["category"] == category and r["does_value"] == "Does":
+                grouped.setdefault(r["pit_value"], []).append(r)
         return [
             {
                 "attribute": attr,
                 "details": [
                     {
-                        "span": span,
-                        "sentence": sent,
-                        "does_or_not": {"value": does_val, "span": does_span},
-                        "purpose": {"value": purpose_val, "span": purpose_span}
+                        "span": r["pit_span"],
+                        "sentence": r["sentence"],
+                        "does_or_not": {"value": r["does_value"], "span": r["does_span"]},
+                        "purpose": {"value": r["purpose_value"], "span": r["purpose_span"]},
                     }
-                    for (span, sent, does_val, does_span, purpose_val, purpose_span) in sorted(pairs)
-                ]
+                    for r in sorted(items, key=lambda r: (r["pit_span"], r["sentence"]))
+                ],
             }
-            for attr, pairs in data_map.items()
+            for attr, items in grouped.items()
         ]
 
     return {
         "url": url,
-        "first_party_collected": format_details(first_party_map),
-        "third_party_shared": format_details(third_party_map)
+        "schema": SCHEMA_VERSION,
+        "first_party_collected": group(FIRST_PARTY),
+        "third_party_shared": group(THIRD_PARTY),
     }
+
+
+def run_privacy_pipeline(url, html=None):
+    """
+    执行完整的隐私策略分析，返回带详细信息的 JSON。
+    """
+    paragraphs = extract_paragraphs_from_url(url, html=html)
+    return build_result(url, analyze_paragraphs(paragraphs))

@@ -304,6 +304,7 @@ class FilterSentencesByPITView(APIView):
                 if category == "Third Party Sharing/Collection" and "third" not in include:
                     continue
 
+                raw_attributes = sentence_item["attributes"]
                 attributes = {
                     attr: [s for s in spans if is_real_span(s, sentence_item["sentence"])]
                     for attr, spans in sentence_item["attributes"].items()
@@ -332,8 +333,15 @@ class FilterSentencesByPITView(APIView):
                 sentence_item["predicted_values"] = predicted_values
 
 
-                if (predicted_values.get("Personal Information Type") == pit_value and
-                    predicted_values.get("Does/Does Not") == "Does"):
+                # 判定规则与 collected-pit 保持一致：Does/Does Not 用模型原始片段判断，
+                # 个人信息类型逐个片段预测；否则那边列出的类型在这里可能查不到句子。
+                joined_does = ", ".join(raw_attributes.get("Does/Does Not", []))
+                is_does = bool(joined_does) and predict_does_not_label(joined_does) == "Does"
+                pit_matches = any(
+                    predict_pit_value(span) == pit_value
+                    for span in attributes.get("Personal Information Type", [])
+                )
+                if is_does and pit_matches:
                     matched_sentences.append(sentence_item)
 
         return Response({"matched_sentences": matched_sentences})

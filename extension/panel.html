@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Privacy Extension</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: linear-gradient(135deg, #e0eafc, #cfdef3);
+        height: 100vh;
+      }
+
+      .glass-container {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+      }
+
+      h2 {
+        text-align: center;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 15px;
+      }
+
+      #site {
+        font-size: 14px;
+        margin-bottom: 10px;
+        color: #34495e;
+        word-break: break-all;
+        text-align: center;
+      }
+
+      #report-link {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+      #report-link a {
+        display: inline-block;
+        padding: 10px 15px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        background: linear-gradient(135deg, #00c6ff, #0072ff);
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+
+      #report-link a:hover {
+        background: linear-gradient(135deg, #0072ff, #004eaa);
+        transform: translateY(-2px);
+      }
+
+      button {
+        display: block;
+        margin: 0 auto 15px auto;
+        padding: 12px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        border: none;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+
+      button:hover {
+        background: linear-gradient(135deg, #5a67d8, #6b46c1);
+        transform: translateY(-2px);
+      }
+
+      #ppblock {
+        margin-top: 10px;
+        padding: 15px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: #2d3748;
+        font-size: 14px;
+        white-space: pre-wrap;
+        overflow-y: auto;
+      }
+
+      .attr {
+        cursor: pointer;
+        margin: 8px 0;
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.25);
+        border-radius: 10px;
+        transition: all 0.2s ease;
+      }
+
+      .attr:hover {
+        background: rgba(255, 255, 255, 0.4);
+        transform: translateX(5px);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glass-container">
+      <h2> Privacy Policy Analyzer</h2>
+      <div id="site"></div>
+
+
+
+      <button id="readBtn">Fetch API Data</button>
+      <div id="ppblock">Waiting...</div>
+
+            <!-- Full Report Link -->
+      <div id="report-link" style="display:none;">
+        <a id="reportAnchor" href="#" target="_blank">View Full Report</a>
+      </div>
+    </div>
+
+    <script src="panel.js"></script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import APIException
 import requests
 from bs4 import BeautifulSoup
 
@@ -144,9 +145,32 @@ def extract_attributes_view(request):
 
 
 #Extract the paragraph from url
-def extract_paragraphs_from_url(url):
-    response = requests.get(url, timeout=10)
-    soup = BeautifulSoup(response.text, 'html.parser')
+class PolicyFetchError(APIException):
+    """The policy page could not be fetched (network error, or the site refused the request)."""
+    status_code = 502
+    default_code = "policy_fetch_failed"
+
+
+def fetch_policy_html(url):
+    try:
+        response = requests.get(url, timeout=10)
+    except requests.RequestException as e:
+        raise PolicyFetchError(f"Could not reach {url}: {e}")
+    if response.status_code != 200:
+        raise PolicyFetchError(
+            f"The site returned HTTP {response.status_code} for {url}. "
+            "It may block automated requests; open the page in a browser and use the extension instead."
+        )
+    return response.text
+
+
+def extract_paragraphs_from_url(url, html=None):
+    """
+    html: 可选，已经拿到的页面 HTML（例如浏览器扩展从当前页面传来的）；不提供则由后端抓取。
+    """
+    if html is None:
+        html = fetch_policy_html(url)
+    soup = BeautifulSoup(html, 'html.parser')
     paragraphs = [p.get_text(strip=True) for p in soup.find_all('p')]
     return [p for p in paragraphs if len(p) > 30]
 

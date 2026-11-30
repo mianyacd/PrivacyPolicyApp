@@ -98,6 +98,7 @@ async function analyze() {
     document.getElementById("policy-text").innerHTML = "";
     document.getElementById("match-controls").style.display = "none";
     document.getElementById("batch-info").style.display = "none";
+    document.getElementById("faq-button-container").style.display = "none";
 
     try {
         const res = await fetch("/api/collected-and-shared-detailed/", {
@@ -108,8 +109,14 @@ async function analyze() {
         apiData = await res.json();
         document.getElementById("loading").style.display = "none";
 
+        if (!res.ok || apiData.error) {
+            alert((apiData.error || "Error") + (apiData.message ? ": " + apiData.message : ""));
+            return;
+        }
+
         renderAttributeLists();
         renderFullPolicy();
+        document.getElementById("faq-button-container").style.display = "block";
     } catch (err) {
         console.error(err);
         alert("Error fetching data.");
@@ -287,6 +294,18 @@ function showTooltip(e, text) {
 
 function hideTooltip() {
     document.getElementById("tooltip").style.display = "none";
+}
+
+function showFrequentQuestions() {
+    const url = document.getElementById("policyUrl").value;
+    window.location.href = "/question-form/?url=" + encodeURIComponent(url);
+}
+
+// Opened as /?url=... (e.g. from the browser extension): fill in the URL and analyze right away
+const presetUrl = new URLSearchParams(window.location.search).get("url");
+if (presetUrl) {
+    document.getElementById("policyUrl").value = presetUrl;
+    analyze();
 }
 </script>
 </body>

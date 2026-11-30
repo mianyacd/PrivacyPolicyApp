@@ -25,7 +25,7 @@ from privacy_classification_app.views import index
 from .views_api_cached import AnalyzeAndStoreView
 from .views_user_question import UserQuestionFromDBView
 from .views_user_question import result_view
-from .views_user_question import form_view
+from .views_user_question import question_form_view
 
 urlpatterns = [
     path('classify-url/', ClassifyURLView.as_view(), name='classify_url'),
@@ -43,7 +43,7 @@ urlpatterns = [
 
     path("user-question-from-db/", UserQuestionFromDBView.as_view(), name="user_question_from_db"),
 
-    path("question-form/", form_view, name="question_form"),
+    path("question-form/", question_form_view, name="question_form"),
     path("result/", result_view, name="result"),
 
     path('', index, name='index'),
