@@ -10,19 +10,24 @@ THIRD_PARTY = "Third Party Sharing/Collection"
 
 # Bump when the shape of the cached result or the stored rows changes,
 # so older PolicyCache entries are re-analyzed instead of reused.
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def analyze_paragraphs(paragraphs):
     """
     对段落逐句分析，返回扁平的记录列表：每个 (句子, 类别, 个人信息片段) 一条。
     包含 Does 和 Does Not 两种陈述，以及第三方实体，供存库和问答使用。
+
+    返回 (records, paragraph_labels)；paragraph_labels[i] 是第 i 段的类别列表
+    （数据保留、数据安全、用户选择等全部 10 类），用于展示政策覆盖了哪些主题。
     """
     records = []
+    paragraph_labels = []
     seen = set()
 
     for paragraph_index, para in enumerate(paragraphs):
         labels = predict_paragraph_category(para)
+        paragraph_labels.append(list(labels))
         if not any(lbl in (FIRST_PARTY, THIRD_PARTY) for lbl in labels):
             continue
 
@@ -67,10 +72,10 @@ def analyze_paragraphs(paragraphs):
                     "third_party_entity_span": tpe_span,
                 })
 
-    return records
+    return records, paragraph_labels
 
 
-def build_result(url, records, paragraphs):
+def build_result(url, records, paragraphs, paragraph_labels):
     """
     把记录整理成前端使用的 JSON：只保留 "Does" 的陈述，按个人信息类型分组。
     同时返回政策全文段落（paragraphs），每条明细用 paragraph_index 指向所在段落，
@@ -114,6 +119,7 @@ def build_result(url, records, paragraphs):
         "first_party_collected": group(FIRST_PARTY),
         "third_party_shared": group(THIRD_PARTY),
         "paragraphs": list(paragraphs),
+        "paragraph_labels": paragraph_labels,
     }
 
 
@@ -122,4 +128,5 @@ def run_privacy_pipeline(url, html=None):
     执行完整的隐私策略分析，返回带详细信息的 JSON。
     """
     paragraphs = extract_paragraphs_from_url(url, html=html)
-    return build_result(url, analyze_paragraphs(paragraphs), paragraphs)
+    records, paragraph_labels = analyze_paragraphs(paragraphs)
+    return build_result(url, records, paragraphs, paragraph_labels)

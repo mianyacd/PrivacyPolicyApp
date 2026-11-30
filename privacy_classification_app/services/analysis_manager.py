@@ -36,8 +36,8 @@ def analyze_and_store_pipeline(url, html=None):
         return cached.cached_result
 
     paragraphs = extract_paragraphs_from_url(url, html=html)
-    records = analyze_paragraphs(paragraphs)
-    result = build_result(url, records, paragraphs)
+    records, paragraph_labels = analyze_paragraphs(paragraphs)
+    result = build_result(url, records, paragraphs, paragraph_labels)
 
     with transaction.atomic():
         PolicyCache.objects.update_or_create(

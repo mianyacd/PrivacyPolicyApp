@@ -6,6 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Results</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
 
@@ -18,7 +19,7 @@
 
     body {
       margin: 0;
-      font-family: 'Poppins', 'Segoe UI', sans-serif;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
       background: #f8fafc;
       color: #1f2937;
     }
@@ -44,6 +45,125 @@
       text-decoration: none;
     }
     .back-link:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* At a glance: the 5-second summary, as flip cards */
+    .glance {
+      max-width: 1360px;
+      margin: 28px auto 0;
+      padding: 0 20px;
+    }
+    .glance-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-secondary); margin: 0 0 6px; }
+    .glance-headline { font-size: 26px; font-weight: 700; line-height: 1.3; margin: 0 0 6px; letter-spacing: -0.01em; }
+    .glance-headline b.first { color: var(--first); }
+    .glance-headline b.third { color: var(--third); }
+    .glance-sub { font-size: 14px; color: var(--text-secondary); margin: 0 0 20px; }
+    .glance-section { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 12px; }
+    .glance-section h3 { font-size: 17px; margin: 0; }
+    .glance-key { display: flex; gap: 16px; font-size: 13px; color: var(--text-primary); }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .dot.first { background: var(--first); }
+    .dot.third { background: var(--third); }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+
+    .flip { perspective: 1200px; height: 236px; }
+    .flip.small { height: 156px; }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .flip.flipped .flip-inner { transform: rotateY(180deg); }
+    .face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+    .face.front {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 2px rgba(15, 27, 69, 0.04), 0 6px 18px rgba(15, 27, 69, 0.06);
+      cursor: pointer;
+      transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
+    }
+    .flip:not(.flipped):not(.static) .face.front:hover { border-color: #c7d2fe; box-shadow: 0 10px 26px rgba(15, 27, 69, 0.13); transform: translateY(-2px); }
+    .flip:focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; border-radius: 14px; }
+    .face.back {
+      background: linear-gradient(150deg, #0f1b45, #0a0f24);
+      color: #fff;
+      transform: rotateY(180deg);
+      cursor: pointer;
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #eef2ff;
+      color: #0f1b45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .card-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+    .tag-sensitive {
+      padding: 2px 9px;
+      border: 1px solid #b45309;
+      border-radius: 9999px;
+      background: #fffbeb;
+      font-size: 11px;
+      font-weight: 700;
+      color: #92400e;
+    }
+    .card-name { font-size: 17px; font-weight: 700; line-height: 1.25; margin: 14px 0 0; }
+    .card-badges { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--text-primary); }
+    .card-hint { margin-top: auto; font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; }
+    .card-hint svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .back-title { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+    .back-row { flex: none; font-size: 12.5px; line-height: 1.45; margin: 0 0 7px; color: #e5e7eb;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .back-row.long { -webkit-line-clamp: 4; }
+    .back-row b { color: #fff; font-weight: 600; }
+    .back-actions { margin-top: auto; display: flex; gap: 6px; }
+    .back-actions button {
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .back-actions button:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .status { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+    .status.found { color: #15803d; }
+    .status.missing { color: var(--text-secondary); }
+    .flip.small .card-name { font-size: 15px; margin-top: 10px; }
+    .flip.small .card-icon { width: 36px; height: 36px; border-radius: 10px; }
+    .flip.small .card-icon svg { width: 20px; height: 20px; }
+    .flip.static .face.front { cursor: default; background: #f8fafc; border-style: dashed; box-shadow: none; }
+    .flip.static .card-icon { background: #f1f5f9; color: #94a3b8; }
+    .flip.static .card-name { color: var(--text-secondary); }
+    .glance-foot { font-size: 12px; color: var(--text-secondary); margin: 16px 0 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flip-inner, .face.front { transition: none; }
+    }
 
     /* Information flow diagram */
     .flow-card {
@@ -244,6 +364,28 @@
     <p><a href="{% url 'home' %}">&larr; Try another URL</a></p>
   </div>
   {% else %}
+  <div class="glance">
+    <p class="glance-kicker">AT A GLANCE</p>
+    <p class="glance-headline" id="glanceHeadline"></p>
+    <p class="glance-sub">Tap a card to flip it and see the details.</p>
+
+    <div class="glance-section">
+      <h3>Your information</h3>
+      <div class="glance-key">
+        <span><span class="dot first"></span>Collected by this site</span>
+        <span><span class="dot third"></span>Shared with others</span>
+      </div>
+    </div>
+    <div class="card-grid" id="typeCards"></div>
+
+    <div id="topicSection">
+      <div class="glance-section"><h3>Your rights and other topics</h3></div>
+      <div class="card-grid" id="topicCards"></div>
+    </div>
+
+    <p class="glance-foot">Automated summary of what the policy says &mdash; it may contain mistakes. Every card links to the source text below.</p>
+  </div>
+
   <div class="flow-card" id="flowCard">
     <details open>
       <summary>Information Flow</summary>
@@ -390,7 +532,7 @@
       touched.forEach(i => { paragraphEls[i].textContent = paragraphs[i]; });
       touched = [];
       matches = [];
-      document.querySelectorAll(".content-item.active").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".content-item.active, .glance-item.active").forEach(el => el.classList.remove("active"));
       document.querySelectorAll("#flowChart .link.selected").forEach(el => el.classList.remove("selected"));
     }
 
@@ -488,6 +630,193 @@
 
     renderList("first", "firstList");
     renderList("third", "thirdList");
+
+    // ---------------- At a glance: flip cards ----------------
+    function renderGlance() {
+      // key, plain-language name, sensitive?, icon. Listed most sensitive first.
+      const TYPES = [
+        ["Health", "Health information", true, "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"],
+        ["Financial", "Financial information", true, "M3 6h18v12H3z M3 10h18 M7 15h3"],
+        ["Location", "Location", true, "M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+        ["Personal identifier", "ID numbers", true, "M4 5h16v14H4z M9 11.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M6.5 16c.6-2 4.4-2 5 0 M14.5 9.5h3 M14.5 13h3"],
+        ["Demographic", "Demographics", false, "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c0-3.5 3-5 6-5s6 1.5 6 5 M16 5.2a3 3 0 0 1 0 5.6 M17.5 15.3c2.2.5 3.5 2 3.5 4.7"],
+        ["Contact", "Contact details", false, "M3 6h18v12H3z M3 7l9 7 9-7"],
+        ["User Profile", "Profile information", false, "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6"],
+        ["IP address and device IDs", "IP address and device IDs", false, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c3.2 3 3.2 15 0 18 M12 3c-3.2 3-3.2 15 0 18"],
+        ["Computer information", "Device information", false, "M3 5h18v11H3z M8 20h8 M12 16v4"],
+        ["Cookies and tracking elements", "Cookies and trackers", false, "M12 3a9 9 0 1 0 9 9 3.5 3.5 0 0 1-4.5-4.5A3.5 3.5 0 0 1 12 3z M8.5 11h.01 M10 16h.01 M15 15h.01"],
+        ["User online activities", "Online activity", false, "M3 12h4l3-8 4 16 3-8h4"],
+        ["Survey data", "Survey answers", false, "M9 4h6v3H9z M8 5H5v16h14V5h-3 M9 12h6 M9 16h4"],
+        ["Generic personal information", "Personal information", false, "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"]
+      ];
+      const PURPOSES = [
+        ["Advertising", "advertising"], ["Marketing", "marketing"],
+        ["Analytics/Research", "analytics and research"], ["Personalization/Customization", "personalization"],
+        ["Merger/Acquisition", "mergers and acquisitions"], ["Legal requirement", "legal requirements"],
+        ["Service operation and security", "security and operations"],
+        ["Additional service/feature", "extra features"], ["Basic service/feature", "providing the service"]
+      ];
+      const RECIPIENTS = [
+        ["Named third party", "named companies"], ["Unnamed third party", "unnamed third parties"],
+        ["Other part of company/affiliate", "affiliated companies"], ["Other users", "other users"], ["Public", "the public"]
+      ];
+      const TOPICS = [
+        ["User Choice/Control", "Your choices and opt-outs", "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4"],
+        ["User Access, Edit and Deletion", "Access, edit or delete your data", "M4 20h4L19 9l-4-4L4 16z M13 7l4 4"],
+        ["Data Retention", "How long your data is kept", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2"],
+        ["Data Security", "How your data is protected", "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"],
+        ["Do Not Track", "Do Not Track signals", "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M4 4l16 16"],
+        ["International and Specific Audiences", "Children and specific regions", "M5 21V4h12l-2.5 4L17 12H5"],
+        ["Policy Change", "Changes to this policy", "M6 17v-6a6 6 0 1 1 12 0v6l2 2H4z M10 21h4"]
+      ];
+      const FLIP_ICON = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9 M20 4v5h-5 M20 12a8 8 0 0 1-14 5.3L4 15 M4 20v-5h5"/></svg>';
+
+      const make = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      };
+      const icon = path => {
+        const wrap = make("div", "card-icon");
+        wrap.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+        return wrap;
+      };
+      const listJoin = arr => arr.length <= 1 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
+      const jump = () => document.getElementById("policyLayout").scrollIntoView({ behavior: "smooth", block: "start" });
+
+      // Short, distinct phrases from the policy to show as examples
+      const examples = details => {
+        const seen = new Set(), out = [];
+        details.forEach(d => {
+          const s = (d.span || "").trim().replace(/^(your|our|the|a|an)\s+/i, "");
+          const key = s.toLowerCase();
+          if (!s || s.length > 30 || s.split(/\s+/).length > 4 || seen.has(key)) return;
+          seen.add(key); out.push(s);
+        });
+        return out.slice(0, 3);
+      };
+      const namesFor = (details, pick, table) => {
+        const values = new Set(details.map(pick).filter(Boolean));
+        return table.filter(([key]) => values.has(key)).map(([, name]) => name);
+      };
+
+      // A card that flips on click / Enter / Space. `back` is null for a card with nothing behind it.
+      const flipCard = (front, back, small) => {
+        const card = make("div", "flip" + (small ? " small" : "") + (back ? "" : " static"));
+        const inner = make("div", "flip-inner");
+        const frontFace = make("div", "face front");
+        frontFace.append(...front);
+        inner.append(frontFace);
+        if (back) {
+          const backFace = make("div", "face back");
+          backFace.append(...back);
+          backFace.inert = true;
+          inner.append(backFace);
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-expanded", "false");
+          const toggle = () => {
+            const flipped = card.classList.toggle("flipped");
+            card.setAttribute("aria-expanded", String(flipped));
+            backFace.inert = !flipped;
+          };
+          card.addEventListener("click", evt => { if (!evt.target.closest(".back-actions")) toggle(); });
+          card.addEventListener("keydown", evt => {
+            if (evt.target === card && (evt.key === "Enter" || evt.key === " ")) { evt.preventDefault(); toggle(); }
+          });
+        }
+        card.append(inner);
+        return card;
+      };
+      const hint = text => { const h = make("div", "card-hint"); h.innerHTML = FLIP_ICON; h.append(text); return h; };
+      const backRow = (label, text, long) => {
+        const p = make("p", "back-row" + (long ? " long" : ""));
+        p.append(make("b", "", label + " "), text);
+        p.title = text;
+        return p;
+      };
+      const action = (text, onClick) => {
+        const b = make("button", "", text);
+        b.type = "button";
+        b.addEventListener("click", () => { onClick(); jump(); });
+        return b;
+      };
+
+      // ---- information type cards ----
+      const firstBy = new Map(groups.first.map(i => [i.attribute, i]));
+      const thirdBy = new Map(groups.third.map(i => [i.attribute, i]));
+      const typeCards = document.getElementById("typeCards");
+      let nCollected = 0, nShared = 0;
+
+      TYPES.forEach(([key, name, sensitive, path]) => {
+        const first = firstBy.get(key), third = thirdBy.get(key);
+        if (!first && !third) return;
+        if (first) nCollected++;
+        if (third) nShared++;
+
+        const top = make("div", "card-top");
+        top.append(icon(path));
+        if (sensitive) top.append(make("span", "tag-sensitive", "Sensitive"));
+        const badges = make("div", "card-badges");
+        const badge = (cls, text) => { const s = make("span"); s.append(make("span", "dot " + cls), text); return s; };
+        if (first) badges.append(badge("first", "Collected by this site"));
+        if (third) badges.append(badge("third", "Shared with others"));
+        const front = [top, make("div", "card-name", name), badges, hint("Flip for details")];
+
+        const all = [...(first ? first.details : []), ...(third ? third.details : [])];
+        const back = [make("p", "back-title", name)];
+        const eg = examples(all);
+        if (eg.length) back.push(backRow("For example:", eg.join(", ")));
+        if (first) {
+          const uses = namesFor(first.details, d => d.purpose && d.purpose.value, PURPOSES);
+          if (uses.length) back.push(backRow("Used for:", listJoin(uses)));
+        }
+        if (third) {
+          const who = namesFor(third.details, d => d.third_party && d.third_party.value, RECIPIENTS);
+          back.push(backRow("Shared with:", who.length ? listJoin(who) : "not stated clearly"));
+        }
+        const actions = make("div", "back-actions");
+        if (first) actions.append(action("Where collected", () => select(`${name} · First Party`, first.details, null)));
+        if (third) actions.append(action("Where shared", () => select(`${name} · Third Party`, third.details, null)));
+        back.push(actions);
+
+        typeCards.append(flipCard(front, back, false));
+      });
+      if (!typeCards.children.length) typeCards.append(make("p", "glance-sub", "No specific types of personal information were found."));
+
+      // ---- headline ----
+      const kinds = n => `${n} kind${n === 1 ? "" : "s"} of information`;
+      const headline = document.getElementById("glanceHeadline");
+      if (nCollected === 0 && nShared === 0) {
+        headline.textContent = "We could not find statements about collecting or sharing personal information in this policy.";
+      } else {
+        headline.innerHTML = `This site collects <b class="first">${kinds(nCollected)}</b> and shares ` +
+          (nShared ? `<b class="third">${kinds(nShared)}</b> with others.` : `<b class="third">none</b> with others, as far as we can tell.`);
+      }
+
+      // ---- topic cards (from the paragraph categories) ----
+      const labels = data.paragraph_labels;
+      if (!Array.isArray(labels)) { document.getElementById("topicSection").style.display = "none"; return; }
+      const topicCards = document.getElementById("topicCards");
+      TOPICS.forEach(([key, name, path]) => {
+        const indexes = labels.map((ls, i) => (ls.includes(key) ? i : -1)).filter(i => i !== -1);
+        const found = indexes.length > 0;
+        const status = make("div", "status " + (found ? "found" : "missing"), found ? "✓ Covered" : "– Not found");
+        const front = [icon(path), make("div", "card-name", name), status];
+        let back = null;
+        if (found) {
+          const text = paragraphs[indexes[0]] || "";
+          const snippet = text.length > 150 ? text.slice(0, 150).replace(/\s+\S*$/, "") + "…" : text;
+          const actions = make("div", "back-actions");
+          actions.append(action(`Read in the policy (${indexes.length})`, () =>
+            select(name, indexes.map(i => ({ paragraph_index: i, sentence: paragraphs[i], span: null })), null)));
+          back = [backRow("The policy says:", "“" + snippet + "”", true), actions];
+        }
+        topicCards.append(flipCard(front, back, true));
+      });
+    }
+    renderGlance();
 
     // ---------------- Information flow diagram ----------------
     // You -> type of information -> where it goes (this website, or a kind of third party)
