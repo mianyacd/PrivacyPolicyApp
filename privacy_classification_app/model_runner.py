@@ -14,7 +14,7 @@ model.eval()
 '''
 from django.conf import settings
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-BASE_REPO = "mianyangacd/privacy-policy-spanbert"
+BASE_REPO = settings.HF_MODEL_REPO
 SUBFOLDER = "fine_tuned_bert_5"
 HF_TOKEN = settings.HF_TOKEN
 

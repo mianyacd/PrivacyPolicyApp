@@ -1,5 +1,6 @@
 from ..views_api import extract_paragraphs_from_url, predict_paragraph_category
-from ..views_api import extract_from_paragraph, span_model, span_tokenizer
+from ..views_api import span_model, span_tokenizer
+from ..extraction_pipeline import extract_from_paragraphs
 from ..attribute_predictor import (
     predict_purpose_value, predict_does_not_label, predict_pit_value, predict_tpe_value
 )
@@ -22,16 +23,14 @@ def analyze_paragraphs(paragraphs):
     （数据保留、数据安全、用户选择等全部 10 类），用于展示政策覆盖了哪些主题。
     """
     records = []
-    paragraph_labels = []
     seen = set()
 
-    for paragraph_index, para in enumerate(paragraphs):
-        labels = predict_paragraph_category(para)
-        paragraph_labels.append(list(labels))
-        if not any(lbl in (FIRST_PARTY, THIRD_PARTY) for lbl in labels):
-            continue
+    paragraph_labels = [list(predict_paragraph_category(para)) for para in paragraphs]
+    # 整份政策的抽取提问一次性批量推理
+    extracted = extract_from_paragraphs(list(zip(paragraphs, paragraph_labels)), span_model, span_tokenizer)
 
-        for sentence_item in extract_from_paragraph(para, labels, span_model, span_tokenizer):
+    for paragraph_index, sentence_items in enumerate(extracted):
+        for sentence_item in sentence_items:
             category = sentence_item.get("category")
             attributes = sentence_item.get("attributes", {})
             sentence = sentence_item.get("sentence", "")

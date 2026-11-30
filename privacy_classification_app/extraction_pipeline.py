@@ -1,6 +1,6 @@
 import spacy
 nlp = spacy.load("en_core_web_sm")
-from .span_model_runner import run_span_model, load_span_model
+from .span_model_runner import run_span_model, run_span_model_batch, load_span_model
 
 span_model, span_tokenizer = load_span_model()
 
@@ -23,25 +23,40 @@ def get_attributes_for_label(label):
         return THIRD_PARTY_ATTRS
     return []
 
+TARGET_LABELS = ("First Party Collection/Use", "Third Party Sharing/Collection")
+
+
+def extract_from_paragraphs(paragraphs_with_labels, model, tokenizer):
+    """
+    paragraphs_with_labels: [(paragraph_text, labels), ...]
+    返回与之一一对应的列表，每项是该段的句子结果：
+    [{"sentence": ..., "category": ..., "attributes": {attr: [span]}}, ...]
+
+    所有段落的提问合在一起批量推理（同一句话在两个类别下的相同提问只算一次）。
+    """
+    per_paragraph = []
+    for paragraph_text, labels in paragraphs_with_labels:
+        target_labels = [l for l in labels if l in TARGET_LABELS]
+        sentences = split_into_sentences(paragraph_text) if target_labels else []
+        per_paragraph.append([
+            (sentence, label, get_attributes_for_label(label))
+            for sentence in sentences for label in target_labels
+        ])
+
+    pairs = [(sentence, attr) for items in per_paragraph for sentence, _, attributes in items for attr in attributes]
+    spans = iter(run_span_model_batch(pairs, model, tokenizer))
+
+    return [
+        [
+            {"sentence": sentence, "category": label, "attributes": {attr: next(spans) for attr in attributes}}
+            for sentence, label, attributes in items
+        ]
+        for items in per_paragraph
+    ]
+
+
 def extract_from_paragraph(paragraph_text, labels, model, tokenizer):
-    results = []
-
-    target_labels = [l for l in labels if l in ["First Party Collection/Use", "Third Party Sharing/Collection"]]
-    if not target_labels:
-        return results
-
-    sentences = split_into_sentences(paragraph_text)
-
-    for sentence in sentences:
-        for label in target_labels:
-            attributes = get_attributes_for_label(label)
-            spans = run_span_model(sentence, label, attributes, model, tokenizer)
-            results.append({
-                "sentence": sentence,
-                "category": label,
-                "attributes": spans
-            })
-    return results
+    return extract_from_paragraphs([(paragraph_text, labels)], model, tokenizer)[0]
 
 def highlight_spans(sentence, attributes, category, predicted_values=None):
     html = sentence

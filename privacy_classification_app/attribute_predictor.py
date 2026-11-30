@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 import torch
 import json
 from transformers import AutoTokenizer, AutoModelForSequenceClassification,BertForSequenceClassification
@@ -47,12 +49,17 @@ ddn_model = BertForSequenceClassification.from_pretrained(DDN_MODEL_PATH)
 ddn_model.eval()
 '''
 
+# 下面四个预测函数：
+# - 结果按输入文本缓存（同一句话/片段在两个类别下会被重复询问）；
+# - 单条输入不做补齐。之前补齐到 256/512 个 token，结果相同但慢得多。
+
 #mapping of ddn
 ddn_id_to_label = {
     0: "Does",
     1: "Does Not"
 }
 
+@lru_cache(maxsize=8192)
 def predict_does_not_label(span_text: str) -> str:
     inputs = ddn_tokenizer(span_text, return_tensors="pt", padding=True, truncation=True, max_length=128)
 
@@ -80,10 +87,10 @@ with open(f"{TPE_MODEL_PATH}/label_mapping.json", "r") as f:
     tpe_label_mapping = json.load(f)
 id_to_tpe_label = {v: k for k, v in tpe_label_mapping.items()}
 '''
+@lru_cache(maxsize=8192)
 def predict_tpe_value(text_span: str) -> str:
     encoding = tpe_tokenizer(
         text_span,
-        padding="max_length",
         truncation=True,
         max_length=256,
         return_tensors="pt"
@@ -94,10 +101,10 @@ def predict_tpe_value(text_span: str) -> str:
     return id_to_tpe_label.get(predicted_label_id, "unknown")
 
 
+@lru_cache(maxsize=8192)
 def predict_pit_value(text_span: str) -> str:
     encoding = pit_tokenizer(
         text_span,
-        padding="max_length",
         truncation=True,
         max_length=256,
         return_tensors="pt"
@@ -108,10 +115,10 @@ def predict_pit_value(text_span: str) -> str:
     return id_to_pit_label.get(predicted_label_id, "unknown")
 
 
+@lru_cache(maxsize=8192)
 def predict_purpose_value(text_span: str) -> str:
     encoding = purpose_tokenizer(
         text_span,
-        padding="max_length",
         truncation=True,
         max_length=512,
         return_tensors="pt"

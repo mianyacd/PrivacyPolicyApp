@@ -18,7 +18,10 @@ env = environ.Env()
 BASE_DIR = Path(__file__).resolve().parent.parent
 environ.Env.read_env(BASE_DIR / ".env")
 
-HF_TOKEN = env("HF_TOKEN")
+# Hugging Face model repository that holds the six models (one sub-folder each).
+HF_MODEL_REPO = env("HF_MODEL_REPO", default="mianyangacd/privacy-policy-spanbert")
+# Access token; only needed while the model repository is private.
+HF_TOKEN = env("HF_TOKEN", default=None) or None
 
 
 

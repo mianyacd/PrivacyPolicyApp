@@ -9,7 +9,7 @@ from huggingface_hub import hf_hub_download
 HF_TOKEN = settings.HF_TOKEN
 
 
-BASE_REPO = "mianyangacd/privacy-policy-spanbert"
+BASE_REPO = settings.HF_MODEL_REPO
 
 '''
 def load_model_and_tokenizer(subfolder, use_bert=False, use_token_classification=False):
